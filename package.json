@@ -17,7 +17,7 @@
     "new:feature": "node scripts/new-feature.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.55.0",
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.2.5"
   },
   "engines": {
