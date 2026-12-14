@@ -1,0 +1,102 @@
+# Render Blueprint: the API and the website, deployed from this repository.
+# Render → New → Blueprint → choose this repo. Each service redeploys only when its own folder
+# changes AND only after the GitHub "CI" checks pass. Secrets marked `sync: false` are typed in
+# on Render the first time (they are never stored in this file). See DEPLOY.md.
+services:
+  # ── Backend API (NestJS) ──────────────────────────────────────────────
+  - type: web
+    name: familytree-api
+    runtime: node
+    region: singapore
+    plan: free # free sleeps after 15 min idle; "starter" (paid) stays on
+    rootDir: familytree-backend
+    # --include=dev: the Nest compiler is a dev dependency and NODE_ENV=production would skip it.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - familytree-backend/**
+      ignoredPaths:
+        - familytree-backend/test/**
+        - familytree-backend/**/*.spec.ts
+        - familytree-backend/**/*.md
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGO_URL # MongoDB Atlas connection string (…/familytree)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS # the website address, e.g. https://familytree-web.onrender.com
+        sync: false
+      - key: WEB_APP_URL # same website address (used in email links)
+        sync: false
+      - key: EXPOSE_DEV_CODES
+        value: "false"
+      - key: EMAIL_PROVIDER # console until SendGrid is set up, then: sendgrid
+        value: console
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: SENDGRID_MAIL
+        sync: false
+      - key: SMS_PROVIDER # console until an SMS provider is connected
+        value: console
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  # ── Website (React, built once into static files) ────────────────────
+  - type: web
+    name: familytree-web
+    runtime: static
+    rootDir: familytree-frontend
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - familytree-frontend/**
+      ignoredPaths:
+        - familytree-frontend/**/*.test.ts
+        - familytree-frontend/**/*.test.tsx
+        - familytree-frontend/test/**
+        - familytree-frontend/**/*.md
+    # Order matters: API calls are forwarded to the backend first, every other path opens the app.
+    # If Render gives the API a different address than familytree-api.onrender.com, change it here.
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://familytree-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Built files have a content hash in their name, so they can be cached for a year.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_REACT_APP_BASE_URL # /api = forwarded to the backend by the rewrite above
+        value: /api
+      - key: VITE_BASE_ENVIRONMENT
+        value: production
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_REACT_SENTRY_DSN
+        sync: false

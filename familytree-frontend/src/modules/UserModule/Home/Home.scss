@@ -1,0 +1,36 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#home_screen {
+  max-width: 1200px;
+}
+
+#home_screen {
+  .stat_tile {
+    min-height: 120px;
+  }
+  .suggestion_link {
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .suggest_plus {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: $ft-green-light;
+    color: $ft-green-dark;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .date_chip {
+    width: 48px;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius;
+    background: $ft-ground;
+    line-height: 1.2;
+    padding: 4px 0;
+  }
+  .activity_row:last-child {
+    border-bottom: 0 !important;
+  }
+}

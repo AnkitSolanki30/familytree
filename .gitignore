@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+!familytree-frontend/.env.example
+playwright-report/
+test-results/
+*.log
+.DS_Store
+*.tsbuildinfo
+_to_delete/

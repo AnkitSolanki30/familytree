@@ -1,0 +1,97 @@
+# Runs on every pull request and every push to main.
+# Render deploys only after these checks pass (autoDeployTrigger: checksPass in render.yaml),
+# so a change that breaks a test never reaches the live site.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (type check, unit + API tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: familytree-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: familytree-backend/package-lock.json
+      - run: npm ci
+      # The API tests use an in-memory MongoDB; keep its download between runs.
+      - uses: actions/cache@v4
+        with:
+          path: familytree-backend/node_modules/.cache/mongodb-memory-server
+          key: mongodb-memory-server-${{ runner.os }}-${{ hashFiles('familytree-backend/package-lock.json') }}
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run build
+
+  frontend:
+    name: Frontend (type check, component tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: familytree-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: familytree-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  browser:
+    name: Browser tests (Playwright)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    env:
+      CI: "true"
+      E2E_MONGO_URL: mongodb://127.0.0.1:27017/familytree_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            familytree-backend/package-lock.json
+            familytree-frontend/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix familytree-backend
+      - run: npm ci --prefix familytree-frontend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # On failure, download "playwright-report" from the run's Summary page to see screenshots and traces.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

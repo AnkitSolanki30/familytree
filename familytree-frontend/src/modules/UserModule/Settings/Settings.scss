@@ -1,0 +1,40 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#settings_screen {
+  max-width: 1100px;
+
+  .settings_nav {
+    flex: 0 0 200px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .settings_nav_item {
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 9px 12px;
+    border-radius: $ft-radius;
+    font-size: 14px;
+    color: $ft-ink-2;
+    &:hover {
+      background: $ft-ground;
+    }
+    &.active {
+      background: $ft-green-light;
+      color: $ft-green-dark;
+      font-weight: 600;
+    }
+  }
+
+  .settings_content {
+    flex: 999 1 560px;
+    min-width: 0;
+  }
+
+  .danger_box {
+    border-color: #f0c9ba;
+  }
+}

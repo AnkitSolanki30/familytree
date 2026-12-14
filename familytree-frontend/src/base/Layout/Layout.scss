@@ -1,0 +1,152 @@
+@import "../../styles/theme_includes/0_theme_settings";
+
+.app_layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app_topbar {
+  background: $ft-surface;
+  border-bottom: 1px solid $ft-line;
+  padding: 12px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+
+  .app_logo {
+    font-weight: 700;
+    font-size: 18px;
+    color: $ft-ink;
+    text-decoration: none;
+  }
+
+  .tree_switcher_toggle {
+    border: 1px solid $ft-line;
+    background: $ft-ground;
+    font-size: 14px;
+  }
+
+  .account_toggle {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.avatar_circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: $ft-green-light;
+  color: $ft-green-dark;
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app_body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.app_sidebar {
+  flex: 0 0 220px;
+  background: $ft-surface;
+  border-right: 1px solid $ft-line;
+  padding: 16px 12px;
+  gap: 2px;
+
+  .sidebar_section {
+    font-size: 11px;
+    font-weight: 700;
+    color: $ft-muted;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 14px 12px 6px;
+  }
+
+  .sidebar_link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: $ft-radius;
+    font-size: 14px;
+    color: $ft-ink-2;
+    text-decoration: none;
+
+    &:hover {
+      background: $ft-ground;
+    }
+    &.active {
+      background: $ft-green-light;
+      color: $ft-green-dark;
+      font-weight: 600;
+    }
+  }
+
+  .usage_box {
+    background: $ft-ground;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 0 4px;
+  }
+
+  .usage_bar {
+    height: 6px;
+    background: $ft-line;
+    border-radius: 3px;
+    margin-top: 8px;
+    div {
+      height: 6px;
+      background: $ft-green;
+      border-radius: 3px;
+    }
+  }
+}
+
+.app_main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 24px 32px;
+}
+
+.app_fullscreen {
+  min-height: 100vh;
+}
+
+.global_search {
+  width: 300px;
+  .search_results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    z-index: 1030;
+    button {
+      display: flex;
+      align-items: baseline;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 8px 12px;
+      text-align: left;
+      &.active,
+      &:hover {
+        background: $ft-green-light;
+      }
+    }
+  }
+}

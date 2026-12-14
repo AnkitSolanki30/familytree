@@ -1,0 +1,139 @@
+@import "../../styles/theme_includes/0_theme_settings";
+
+.tree_canvas {
+  position: relative;
+  overflow: hidden;
+  background: $ft-ground;
+  border: 1px solid $ft-line;
+  border-radius: $ft-radius-lg;
+  user-select: none;
+
+  &.interactive {
+    cursor: grab;
+    &:active {
+      cursor: grabbing;
+    }
+    &:focus-visible {
+      outline: 3px solid rgba($ft-green, 0.35);
+    }
+  }
+
+  .tree_layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  .tree_lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+
+  .tree_line {
+    stroke: $ft-line-strong;
+    stroke-width: 2;
+    &.partner {
+      stroke: $ft-green;
+    }
+    &.dashed {
+      stroke-dasharray: 6 5;
+    }
+    &.extra {
+      stroke: $ft-muted;
+    }
+  }
+
+  .person_card {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: $ft-radius;
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-left: 4px solid $ft-line-strong;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.15s ease;
+
+    &:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    &:focus-visible {
+      outline: 3px solid rgba($ft-green, 0.45);
+      outline-offset: 2px;
+    }
+    &.g_male {
+      border-left-color: $ft-blue-ink;
+    }
+    &.g_female {
+      border-left-color: $ft-amber-ink;
+    }
+    &.selected {
+      border-color: $ft-green;
+      box-shadow: 0 0 0 2px $ft-green;
+    }
+    &.me .card_avatar {
+      background: $ft-green;
+      color: #fff;
+    }
+    &.deceased {
+      background: lighten($ft-ground, 1%);
+      .card_name {
+        color: $ft-ink-2;
+      }
+    }
+    &.name_unknown {
+      background: $ft-red-bg;
+      border-color: $ft-red-line;
+      .card_name {
+        color: $ft-red-ink;
+      }
+    }
+    &.placeholder {
+      border-style: dashed;
+      .card_name {
+        color: $ft-muted;
+        font-style: italic;
+      }
+    }
+  }
+
+  .card_avatar {
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: $ft-green-light;
+    color: $ft-green-dark;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card_text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .card_name {
+    font-weight: 600;
+    font-size: 13px;
+    color: $ft-ink;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card_years {
+    font-size: 12px;
+    color: $ft-muted;
+  }
+}

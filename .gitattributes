@@ -1,0 +1,5 @@
+# Same line endings on every computer (avoids whole-file diffs between Mac/Windows).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.svg text

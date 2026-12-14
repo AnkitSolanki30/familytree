@@ -1,0 +1,160 @@
+@import "./theme_includes/0_theme_settings";
+@import "bootstrap/scss/bootstrap";
+
+body {
+  font-family: $ft-font;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ft_box {
+  background: $ft-surface;
+  border: 1px solid $ft-line;
+  border-radius: $ft-radius-lg;
+  padding: 20px;
+}
+
+.ft_label {
+  font-size: 12px;
+  font-weight: 700;
+  color: $ft-muted;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.text-muted {
+  color: $ft-muted !important;
+}
+
+:focus-visible {
+  outline: 2px solid $ft-green;
+  outline-offset: 2px;
+}
+
+// Shared form pieces added in Phase 1
+.standard_date_input {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  legend {
+    font-size: 1rem;
+    float: none;
+    width: auto;
+    margin-bottom: 0.5rem;
+  }
+  .date_accuracy {
+    width: 120px;
+  }
+  .date_day {
+    width: 90px;
+  }
+  .date_month {
+    width: 110px;
+  }
+  .date_year {
+    width: 100px;
+  }
+}
+
+.standard_radio_chips .chip {
+  border: 1px solid $ft-line-strong;
+  background: $ft-surface;
+  color: $ft-ink;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14px;
+  &.active {
+    background: $ft-green;
+    border-color: $ft-green;
+    color: #fff;
+  }
+  &:focus-visible {
+    outline: 3px solid rgba($ft-green, 0.35);
+  }
+}
+
+.person_picker {
+  .picked {
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius;
+    padding: 6px 10px;
+    background: $ft-surface;
+  }
+  .picker_list {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    margin-top: 2px;
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+    max-height: 260px;
+    overflow: auto;
+  }
+  .picker_option {
+    display: flex;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 8px 12px;
+    &:hover,
+    &:focus-visible {
+      background: $ft-green-light;
+    }
+  }
+}
+
+.ft_badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: $ft-green-light;
+  color: $ft-green-dark;
+  &.muted {
+    background: $ft-ground;
+    color: $ft-muted;
+  }
+  &.red {
+    background: $ft-red-bg;
+    color: $ft-red-ink;
+    border: 1px solid $ft-red-line;
+  }
+  &.amber {
+    background: $ft-amber-bg;
+    color: $ft-amber-ink;
+  }
+}
+
+.person_avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: $ft-green-light;
+  color: $ft-green-dark;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  &.lg {
+    width: 72px;
+    height: 72px;
+    font-size: 24px;
+  }
+}
+
+.completeness_bar {
+  height: 6px;
+  border-radius: 3px;
+  background: $ft-line;
+  overflow: hidden;
+  min-width: 60px;
+  > div {
+    height: 100%;
+    background: $ft-green;
+  }
+}

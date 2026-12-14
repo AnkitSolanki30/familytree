@@ -1,0 +1,42 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#people_board_screen {
+  .people_filters {
+    padding: 14px 16px;
+    .filter_search {
+      flex: 1 1 240px;
+    }
+    .filter_select {
+      min-width: 150px;
+      .form-label {
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  .people_table {
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: $ft-muted;
+      background: $ft-ground;
+      font-weight: 600;
+    }
+    td,
+    th {
+      padding: 10px 16px;
+    }
+  }
+
+  // People whose name is not known stand out until the name is added.
+  .name_unknown_row > td {
+    background: $ft-red-bg;
+  }
+
+  .row_avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+}

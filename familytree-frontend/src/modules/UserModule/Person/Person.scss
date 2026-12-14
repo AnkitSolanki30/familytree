@@ -1,0 +1,78 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#person_form_screen {
+  max-width: 980px;
+
+  .form_section h2 {
+    color: $ft-ink-2;
+    margin-bottom: 12px;
+  }
+
+  .form_actions {
+    position: sticky;
+    bottom: 0;
+    background: $ft-ground;
+    padding: 12px 0;
+  }
+}
+
+#person_profile_screen {
+  .profile_header {
+    padding: 20px 24px;
+  }
+
+  .small_avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .family_group + .family_group {
+    border-top: 1px solid $ft-line;
+    padding-top: 10px;
+  }
+
+  .family_row {
+    padding: 4px 0;
+  }
+
+  .timeline {
+    position: relative;
+    margin-top: 8px;
+
+    .timeline_item {
+      position: relative;
+      padding: 0 0 16px 22px;
+      border-left: 2px solid $ft-line;
+      margin-left: 6px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: -7px;
+        top: 4px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: $ft-surface;
+        border: 2px solid $ft-green;
+      }
+
+      &.death::before {
+        border-color: $ft-muted;
+      }
+
+      &:last-child {
+        border-left-color: transparent;
+      }
+    }
+  }
+
+  .detail_label {
+    flex: 0 0 160px;
+  }
+
+  .text-capitalize-first::first-letter {
+    text-transform: uppercase;
+  }
+}

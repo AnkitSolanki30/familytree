@@ -1,0 +1,72 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#tree_view_screen {
+  .tree_find {
+    width: 240px;
+    .find_list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: $ft-surface;
+      border: 1px solid $ft-line;
+      border-radius: $ft-radius;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin-top: 4px;
+      button {
+        display: flex;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        padding: 8px 12px;
+        text-align: left;
+        &:hover,
+        &:focus-visible {
+          background: $ft-green-light;
+        }
+      }
+    }
+  }
+
+  .tree_side {
+    flex: 0 0 260px;
+  }
+
+  .tree_loading {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: $ft-surface;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid $ft-line;
+  }
+
+  // People whose name is not known stand out in the side lists too.
+  .tray_name_unknown {
+    background: $ft-red-bg;
+    border-radius: $ft-radius;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    a {
+      color: $ft-red-ink;
+    }
+  }
+
+  .unconnected_tray ul {
+    max-height: 260px;
+    overflow: auto;
+  }
+
+  .legend_line {
+    display: inline-block;
+    width: 24px;
+    border-top: 2px solid $ft-line-strong;
+    vertical-align: middle;
+    margin-right: 6px;
+    &.dashed {
+      border-top-style: dashed;
+    }
+  }
+}

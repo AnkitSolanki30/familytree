@@ -1,0 +1,10 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#setup_status_screen {
+  .ft_box {
+    max-width: 480px;
+  }
+  strong {
+    color: $ft-green;
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "familytree",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FamilyTree – private collaborative family tree web app (frontend + backend)",
+  "scripts": {
+    "setup": "npm install && npm --prefix familytree-backend install && npm --prefix familytree-frontend install && node scripts/setup-env.mjs",
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm --prefix familytree-backend run start:dev\" \"npm --prefix familytree-frontend run dev\"",
+    "start": "npm run dev",
+    "build": "npm --prefix familytree-backend run build && npm --prefix familytree-frontend run build",
+    "lint": "npm --prefix familytree-backend run lint && npm --prefix familytree-frontend run lint",
+    "test": "npm run test:be && npm run test:fe",
+    "test:be": "npm --prefix familytree-backend run test:all",
+    "test:fe": "npm --prefix familytree-frontend run test",
+    "test:e2e": "playwright test",
+    "test:everything": "npm run test && npm run test:e2e",
+    "new:feature": "node scripts/new-feature.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "concurrently": "^9.2.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
