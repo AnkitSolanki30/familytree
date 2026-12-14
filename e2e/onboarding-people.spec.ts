@@ -429,18 +429,25 @@ test.describe("People, relationships and profile", () => {
     await page.getByRole("link", { name: "People", exact: true }).click();
     await page.getByRole("link", { name: "Suresh Sharma" }).click();
     await page.getByRole("link", { name: "+ Father" }).click();
+    // Wait for the form to finish loading the person we add to (it fills the last name).
+    await expect(page.getByLabel("Last name")).toHaveValue("Sharma");
     await page.getByLabel("First name").fill("Ramesh");
     await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Ramesh Sharma" })).toBeVisible();
     await page.getByRole("link", { name: "People", exact: true }).click();
     await page.getByRole("link", { name: "Arjun Sharma" }).click();
     await page.getByRole("link", { name: "+ Sister" }).click();
+    await expect(page.getByLabel("Last name")).toHaveValue("Sharma");
     await page.getByLabel("First name").fill("Kavya");
     await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Kavya Sharma" })).toBeVisible();
     await page.getByRole("link", { name: "People", exact: true }).click();
     await page.getByRole("link", { name: "Add person" }).click();
     await page.getByLabel("I don't remember the name").check();
     await page.getByRole("radio", { name: "Male", exact: true }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
+    // Let the save finish (it opens the new profile) before going Home, or it pulls us back.
+    await expect(page.getByText("Unknown isn't linked to anyone.")).toBeVisible();
 
     await page.getByRole("link", { name: "Home" }).click();
     const mini = page.getByRole("region", { name: "Mini family tree" });
