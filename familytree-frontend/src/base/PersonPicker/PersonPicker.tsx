@@ -26,7 +26,7 @@ const PersonPicker = ({ label, value, onChange, exclude, error }: Props) => {
   const [text, setText] = useState("");
   const [results, setResults] = useState<PickedPerson[]>([]);
   const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;

@@ -81,7 +81,10 @@ describe("PersonForm – add a relative", () => {
     );
     renderAdd(`/app/people/add?relativeOf=${ME}&relation=daughter`);
     expect(await screen.findByText("Relative of Arjun Sharma")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Female" })).toHaveAttribute("aria-checked", "true");
+    // Gender and last name are filled by an effect right after the person loads.
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Female" })).toHaveAttribute("aria-checked", "true"),
+    );
     expect(screen.getByLabelText("Last name")).toHaveValue("Sharma");
     expect(screen.getByLabelText("Other parent")).toHaveValue(profileOfMe.family.partners[0]._id);
 

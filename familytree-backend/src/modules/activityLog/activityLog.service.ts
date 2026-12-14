@@ -34,7 +34,7 @@ export class ActivityLogService {
         batchId: input.batchId,
       });
     } catch (error) {
-      this.logger.error(`Could not record activity ${input.action}: ${error.message}`);
+      this.logger.error(`Could not record activity ${input.action}: ${(error as Error).message}`);
     }
   }
 

@@ -7,8 +7,8 @@ Private, collaborative family tree web app (desktop browsers), built for Indian 
 
 | Part | Folder | Stack |
 | --- | --- | --- |
-| Web app | `familytree-frontend/` | React 18 + TypeScript + Vite + Redux + react-bootstrap |
-| API | `familytree-backend/` | Node.js + NestJS 11 + Mongoose 8 |
+| Web app | `familytree-frontend/` | React 19 + TypeScript + Vite + Redux + react-bootstrap |
+| API | `familytree-backend/` | Node.js + NestJS 12 + Mongoose 8 |
 | Database | – | MongoDB (local install) |
 | Browser tests | `e2e/` | Playwright |
 
@@ -16,7 +16,7 @@ Requirements: [SRS](https://claude.ai/artifact/XcjqoCp8vgigEAP4kQRTHH) · Design
 
 ## Prerequisites
 
-- Node.js 20 or newer (`node -v`)
+- Node.js 24 or newer (`node -v`)
 - MongoDB running locally on `mongodb://127.0.0.1:27017` (e.g. `brew services start mongodb-community`)
 
 ## First-time setup

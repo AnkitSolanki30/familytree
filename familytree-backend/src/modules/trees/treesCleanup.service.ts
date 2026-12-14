@@ -74,7 +74,7 @@ export class TreesCleanupService {
       const trees = await this.purgeDeletedTrees();
       this.logger.log(`Clean-up done: ${accounts} accounts, ${trees} trees`);
     } catch (error) {
-      this.logger.error(`Clean-up failed: ${error.message}`);
+      this.logger.error(`Clean-up failed: ${(error as Error).message}`);
     }
   }
 }

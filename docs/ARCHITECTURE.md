@@ -29,7 +29,7 @@ Browser ──► React SPA (Vite)              familytree-frontend/
 | Concern | Frontend | Backend |
 | --- | --- | --- |
 | Language | TypeScript 5 (`strict`, `noImplicitAny: false`) | TypeScript 5 (`strictNullChecks: false`, `noImplicitAny: false`) |
-| Framework | React 18, Vite 6 | NestJS 11 (Express) |
+| Framework | React 19, Vite 8 | NestJS 12 (Express) |
 | State / data | Redux (`legacy_createStore` + `combineReducers`), `createSlice`, `redux-thunk` | Mongoose 8 models |
 | HTTP | One `axios` instance (`utils/apiCalls.tsx`) | Controllers + guards |
 | Validation | `validationFunctions` + `ValidationSet` per screen | `class-validator` DTOs + global `ValidationPipe` (whitelist) |
@@ -169,7 +169,7 @@ familytree-backend/test/             # API tests: <feature>.e2e-spec.ts + testAp
 | --- | --- | --- |
 | Tenant per subdomain (`req.customDomain`, `company`) | Tenant per tree (`X-Tree-Id`, `req.headers.tree`) | Agreed: one address, users belong to many trees |
 | `systemRole` + DB-synced role fixtures | Fixed tree roles in `fixtures/permissions.ts` | Four fixed roles; no DB sync needed |
-| NestJS 9, Mongoose 7, Vite 4 | NestJS 11, Mongoose 8, Vite 6, TS 5 | Supported versions with security fixes |
+| NestJS 9, Mongoose 7, Vite 4 | NestJS 12, Mongoose 8, Vite 8, TS 6 (backend) / TS 7 (web), Node 24 | Supported versions with security fixes |
 | Env var `url` | `MONGO_URL` | Clearer name |
 | No frontend tests | Vitest + RTL + Playwright | Agreed: production-ready testing |
 | Boot scripts sync modules/roles, seed admin | Boot: check env, connect DB, sync indexes | Admin seed comes with the admin panel (Phase 2) |

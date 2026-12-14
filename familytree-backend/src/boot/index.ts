@@ -15,7 +15,7 @@ export async function runBoot(): Promise<void> {
       await script();
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.error(`[boot] ${name} failed:`, error.message);
+      console.error(`[boot] ${name} failed:`, (error as Error).message);
       throw error;
     }
   }

@@ -7,7 +7,21 @@ import "./styles/theme.scss";
 import "react-toastify/dist/ReactToastify.css";
 
 if (sentry_dsn) {
-  Sentry.init({ dsn: sentry_dsn, environment, tracesSampleRate: 0.1, sendDefaultPii: false });
+  Sentry.init({
+    dsn: sentry_dsn,
+    environment,
+    tracesSampleRate: 0.1,
+    // Sentry 11 collects everything unless told otherwise. Keep family data (names, phones,
+    // codes) out of error reports: no user info, cookies, bodies, auth headers or query values.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { deny: ["authorization", "cookie", "set-cookie", "x-tree-id"] },
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+    },
+  });
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
