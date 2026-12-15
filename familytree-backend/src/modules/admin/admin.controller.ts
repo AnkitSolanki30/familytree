@@ -1,10 +1,23 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { UserAuthGuard } from '../../shared/guards/auth.guard';
 import { LoginDto } from '../auth/dto/authDto';
 import { ADMIN_ROLE } from '../user/model/user.model';
 import { AdminGuard, AdminRoles } from './admin.guard';
 import { AdminService } from './admin.service';
-import { ListAccessRequestsDto, RejectAccessRequestDto } from './dto/adminDto';
+import { AdminAdminsService } from './adminAdmins.service';
+import { AdminAuditService } from './adminAudit.service';
+import { AdminDashboardService } from './adminDashboard.service';
+import { AdminTreesService } from './adminTrees.service';
+import { AdminUsersService } from './adminUsers.service';
+import {
+  AddAdminDto,
+  ChangeRoleDto,
+  ListAccessRequestsDto,
+  ListAuditDto,
+  ListTreesDto,
+  ListUsersDto,
+  RejectAccessRequestDto,
+} from './dto/adminDto';
 
 @Controller('admin/auth')
 export class AdminAuthController {
@@ -60,5 +73,154 @@ export class AdminAccessRequestsController {
   @HttpCode(200)
   reject(@Param('id') id: string, @Body() body: RejectAccessRequestDto, @Request() req) {
     return this.adminService.reject(id, body, req.headers.user_details, req.ip);
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@Controller('admin/dashboard')
+export class AdminDashboardController {
+  constructor(private readonly dashboard: AdminDashboardService) {}
+
+  //desc Platform figures: users, active users, trees, people, sign-ups per day, things needing attention
+  //route GET /admin/dashboard
+  //access Admin
+  @Get()
+  summary() {
+    return this.dashboard.summary();
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@Controller('admin/users')
+export class AdminUsersController {
+  constructor(private readonly users: AdminUsersService) {}
+
+  //desc Search users (filter: all | mustChangePassword | blocked)
+  //route GET /admin/users?filter=&search=&page=&limit=
+  //access Admin
+  @Get()
+  list(@Query() query: ListUsersDto) {
+    return this.users.list(query);
+  }
+
+  //desc One user's account facts and their trees with roles (no tree contents)
+  //route GET /admin/users/:id
+  //access Admin
+  @Get(':id')
+  details(@Param('id') id: string) {
+    return this.users.details(id);
+  }
+
+  //desc End every session of this user
+  //route POST /admin/users/:id/sign-out
+  //access Admin
+  @Post(':id/sign-out')
+  @HttpCode(200)
+  signOut(@Param('id') id: string, @Request() req) {
+    return this.users.signOutEverywhere(id, req.headers.user_details, req.ip);
+  }
+
+  //desc New temporary password (shown once; must be changed at the next sign-in)
+  //route POST /admin/users/:id/temp-password
+  //access Admin
+  @Post(':id/temp-password')
+  @HttpCode(200)
+  tempPassword(@Param('id') id: string, @Request() req) {
+    return this.users.issueTempPassword(id, req.headers.user_details, req.ip);
+  }
+
+  //desc Block: signed out at once and cannot sign in
+  //route POST /admin/users/:id/block
+  //access Super admin
+  @AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
+  @Post(':id/block')
+  @HttpCode(200)
+  block(@Param('id') id: string, @Request() req) {
+    return this.users.block(id, req.headers.user_details, req.ip);
+  }
+
+  //desc Unblock
+  //route POST /admin/users/:id/unblock
+  //access Super admin
+  @AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
+  @Post(':id/unblock')
+  @HttpCode(200)
+  unblock(@Param('id') id: string, @Request() req) {
+    return this.users.unblock(id, req.headers.user_details, req.ip);
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@Controller('admin/trees')
+export class AdminTreesController {
+  constructor(private readonly trees: AdminTreesService) {}
+
+  //desc Search trees by name or owner, with people and member counts
+  //route GET /admin/trees?search=&page=&limit=
+  //access Admin
+  @Get()
+  list(@Query() query: ListTreesDto) {
+    return this.trees.list(query);
+  }
+
+  //desc A tree's members and roles (no people or details)
+  //route GET /admin/trees/:id/members
+  //access Admin
+  @Get(':id/members')
+  members(@Param('id') id: string) {
+    return this.trees.members(id);
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
+@Controller('admin/admins')
+export class AdminAdminsController {
+  constructor(private readonly admins: AdminAdminsService) {}
+
+  //desc Everyone who can use the admin console
+  //route GET /admin/admins
+  //access Super admin
+  @Get()
+  list() {
+    return this.admins.list();
+  }
+
+  //desc Add an admin: an existing account by email, or a new account with a temporary password
+  //route POST /admin/admins
+  //access Super admin
+  @Post()
+  add(@Body() body: AddAdminDto, @Request() req) {
+    return this.admins.add(body, req.headers.user_details, req.ip);
+  }
+
+  //desc Change an admin's role (never your own; one super admin must remain)
+  //route PUT /admin/admins/:id/role
+  //access Super admin
+  @Put(':id/role')
+  changeRole(@Param('id') id: string, @Body() body: ChangeRoleDto, @Request() req) {
+    return this.admins.changeRole(id, body.role, req.headers.user_details, req.ip);
+  }
+
+  //desc Remove admin rights (the account stays as a family account)
+  //route DELETE /admin/admins/:id
+  //access Super admin
+  @Delete(':id')
+  remove(@Param('id') id: string, @Request() req) {
+    return this.admins.remove(id, req.headers.user_details, req.ip);
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@Controller('admin/audit')
+export class AdminAuditController {
+  constructor(private readonly audit: AdminAuditService) {}
+
+  //desc Admin actions, newest first (filter by action, admin and India-time dates)
+  //route GET /admin/audit?action=&actor=&from=&to=&page=&limit=
+  //access Admin
+  @Get()
+  list(@Query() query: ListAuditDto) {
+    return this.audit.list(query);
   }
 }

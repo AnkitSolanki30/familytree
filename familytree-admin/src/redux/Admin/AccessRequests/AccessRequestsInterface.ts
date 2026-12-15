@@ -16,6 +16,7 @@ export interface IListQuery {
   status: RequestStatus;
   search?: string;
   page?: number;
+  limit?: number;
 }
 
 export interface IRequestSummary {

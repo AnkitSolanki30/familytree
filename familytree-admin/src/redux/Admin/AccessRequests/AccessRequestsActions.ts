@@ -9,6 +9,7 @@ type Dispatch = ThunkDispatch<any, undefined, Action>;
 export const listAccessRequests = (query: IListQuery) => async (_dispatch: Dispatch) => {
   try {
     const params: Record<string, any> = { status: query.status, page: query.page ?? 1 };
+    if (query.limit) params.limit = query.limit;
     if (query.search?.trim()) params.search = query.search.trim();
     const response = await instance.get(AccessRequestsUrls.list, { params });
     return response;

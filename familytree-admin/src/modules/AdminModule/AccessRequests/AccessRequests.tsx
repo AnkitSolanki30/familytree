@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import ConfirmModel from "../../../base/ConfirmModel/ConfirmModel";
+import TempPasswordBanner from "../../../base/TempPasswordBanner/TempPasswordBanner";
+import Pager from "../../../base/Pager/Pager";
 import CustomLoader from "../../../base/Loader/CustomLoader";
 import { successNotification } from "../../../base/Notifications/Notifications";
 import StandardButton from "../../../base/StandardButton/StandardButton";
 import { useAppDispatch } from "../../../redux/HooksRedux";
 import { RootState } from "../../../redux/rootReducer";
+import { setPendingRequests } from "../../../redux/Admin/Ui/UiSlice";
 import {
   approveAccessRequest,
   listAccessRequests,
@@ -42,7 +45,6 @@ const AccessRequests = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [approved, setApproved] = useState<Approved | null>(null);
-  const [copied, setCopied] = useState(false);
   const [dialog, setDialog] = useState<{ type: "approve" | "reject"; request: IAccessRequest } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -53,6 +55,7 @@ const AccessRequests = () => {
       if (response?.status === 200) {
         setRows(response.data.data);
         setSummary(response.data.meta.summary);
+        dispatch(setPendingRequests(response.data.meta.summary.pending));
         setTotalPages(Math.max(response.data.meta.totalPages, 1));
       }
     } catch (error) {
@@ -88,7 +91,6 @@ const AccessRequests = () => {
         if (response?.status === 200) {
           const { tempPassword, tempPasswordExpiresAt } = response.data.data;
           setApproved({ name: dialog.request.name, tempPassword, expiresAt: tempPasswordExpiresAt });
-          setCopied(false);
         }
       } else {
         const response: any = await dispatch(rejectAccessRequest(dialog.request._id, note));
@@ -106,20 +108,10 @@ const AccessRequests = () => {
     }
   };
 
-  const copyPassword = async () => {
-    if (!approved) return;
-    try {
-      await navigator.clipboard.writeText(approved.tempPassword);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const handled = status !== "pending";
 
   return (
-    <div id="access_requests" className="d-flex flex-column gap-4">
+    <div id="access_requests" className="admin_page d-flex flex-column gap-4">
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-3">
         <div>
           <h1 className="h3 m-0">Access requests</h1>
@@ -141,22 +133,12 @@ const AccessRequests = () => {
       </div>
 
       <ConditionalRender condition={approved}>
-        <div className="temp_password_banner" role="status">
-          <div className="flex-grow-1">
-            <div className="fw-bold">{approved?.name} is approved</div>
-            <div className="small mt-1">
-              Share this temporary password with them. It is shown only once and works until{" "}
-              {approved ? new Date(approved.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""}.
-            </div>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <code className="temp_password" data-testid="temp-password">
-              {approved?.tempPassword}
-            </code>
-            <StandardButton label={copied ? "Copied" : "Copy"} onClick={copyPassword} />
-            <button type="button" className="btn-close" aria-label="Hide the temporary password" onClick={() => setApproved(null)} />
-          </div>
-        </div>
+        <TempPasswordBanner
+          title={`${approved?.name} is approved`}
+          tempPassword={approved?.tempPassword ?? ""}
+          expiresAt={approved?.expiresAt ?? ""}
+          onClose={() => setApproved(null)}
+        />
       </ConditionalRender>
 
       <div role="tablist" aria-label="Request status" className="status_tabs">
@@ -168,7 +150,7 @@ const AccessRequests = () => {
         ))}
       </div>
 
-      <div className="requests_table">
+      <div className="admin_table requests_table">
         <ConditionalRender condition={isLoading}>
           <CustomLoader />
         </ConditionalRender>
@@ -218,15 +200,7 @@ const AccessRequests = () => {
         </ConditionalRender>
       </div>
 
-      <ConditionalRender condition={totalPages > 1}>
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <StandardButton label="Previous" variant="outline-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} />
-          <span className="small text-muted">
-            Page {page} of {totalPages}
-          </span>
-          <StandardButton label="Next" variant="outline-secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)} />
-        </div>
-      </ConditionalRender>
+      <Pager page={page} totalPages={totalPages} onChange={setPage} />
 
       <p className="small text-muted m-0">
         Approved people must change the temporary password the first time they sign in. It stops working after 7 days.

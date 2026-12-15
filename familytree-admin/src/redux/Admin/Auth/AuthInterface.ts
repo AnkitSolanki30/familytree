@@ -10,4 +10,5 @@ export interface IAdmin {
   email: string;
   userType: "ADMIN";
   adminRole: "super_admin" | "support";
+  mustChangePassword?: boolean;
 }

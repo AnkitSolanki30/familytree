@@ -1,0 +1,15 @@
+@import "../../styles/theme_includes/0_theme_settings";
+
+.status_pill {
+  display: inline-block;
+  border-radius: 10px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  &_green { background: $ft-green-light; color: $ft-green-dark; }
+  &_red { background: $ft-red-bg; color: $ft-red-ink; }
+  &_amber { background: $ft-amber-bg; color: $ft-amber-ink; }
+  &_blue { background: $ft-blue-bg; color: $ft-blue-ink; }
+  &_grey { background: #eef0ed; color: $ft-muted; }
+}

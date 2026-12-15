@@ -12,6 +12,8 @@ import { markPasswordChangeRequired } from "./session";
  */
 /** The error code the API uses when a temporary password must be changed first. */
 export const PASSWORD_CHANGE_REQUIRED = "Password Change Required";
+/** The error code the API uses for a blocked account. */
+export const ACCOUNT_BLOCKED = "Account Blocked";
 
 export const instance = axios.create({ baseURL: base_url, timeout: 30000 });
 
@@ -33,6 +35,14 @@ instance.interceptors.response.use(
       clearAllCookies();
       window.location.href = LOGIN;
       return Promise.reject(error);
+    }
+    // Blocked by an admin: end the session here too.
+    if (status === 403 && error?.response?.data?.error === ACCOUNT_BLOCKED) {
+      clearAllCookies();
+      if (!window.location.pathname.startsWith(LOGIN)) {
+        window.location.href = LOGIN;
+        return Promise.reject(error);
+      }
     }
     // Signed in with a temporary password (maybe on another device): choose a new one first.
     if (status === 403 && error?.response?.data?.error === PASSWORD_CHANGE_REQUIRED) {

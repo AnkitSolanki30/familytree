@@ -5,10 +5,10 @@ import AuthLayout from "./AuthLayout";
 import StandardButton from "../../base/StandardButton/StandardButton";
 import StandardCheckbox from "../../base/StandardCheckbox/StandardCheckbox";
 import StandardInput from "../../base/StandardInput/StandardInput";
-import { ACCESS_REQUESTS } from "../../constants/RouteUrls";
+import { CHANGE_PASSWORD, DASHBOARD } from "../../constants/RouteUrls";
 import { useAppDispatch } from "../../redux/HooksRedux";
 import { loginAdmin } from "../../redux/Admin/Auth/AuthActions";
-import { saveSession } from "../../utils/session";
+import { markPasswordChangeRequired, saveSession } from "../../utils/session";
 import { validationFunctions } from "../../utils/validationsUtils";
 import { LoginValidations } from "../../utils/validations/AuthValidations";
 
@@ -34,7 +34,13 @@ const Login = () => {
       const response: any = await dispatch(loginAdmin({ ...apiData, keepSignedIn }));
       if (response?.status === 200) {
         saveSession(response.data.data.token, keepSignedIn);
-        navigate(ACCESS_REQUESTS, { replace: true });
+        if (response.data.data.user?.mustChangePassword) {
+          // A new admin with a temporary password chooses their own first.
+          markPasswordChangeRequired(keepSignedIn);
+          navigate(CHANGE_PASSWORD, { replace: true });
+          return;
+        }
+        navigate(DASHBOARD, { replace: true });
       }
     } catch (error) {
       console.error("catch error", error);

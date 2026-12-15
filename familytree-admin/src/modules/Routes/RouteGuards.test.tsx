@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
-import { PublicOnly, RequireAdmin } from "./RouteGuards";
-import { clearSession, saveSession } from "../../utils/session";
+import { PublicOnly, RequireAdmin, RequireSuperAdmin } from "./RouteGuards";
+import { clearSession, markPasswordChangeRequired, saveSession } from "../../utils/session";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 
 describe("admin route guards", () => {
@@ -20,8 +20,28 @@ describe("admin route guards", () => {
     renderWithProviders(<PublicOnly><div>Login form</div></PublicOnly>, {
       route: "/login",
       path: "/login",
-      extraRoutes: [{ path: "/access-requests", element: <div>Requests page</div> }],
+      extraRoutes: [{ path: "/dashboard", element: <div>Dashboard page</div> }],
     });
-    expect(screen.getByText("Requests page")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard page")).toBeInTheDocument();
+  });
+
+  it("a temporary password keeps a new admin on 'Choose your password'", () => {
+    saveSession("token", false);
+    markPasswordChangeRequired(false);
+    renderWithProviders(<RequireAdmin><div>Console</div></RequireAdmin>, {
+      route: "/users",
+      path: "/users",
+      extraRoutes: [{ path: "/change-password", element: <div>Choose password page</div> }],
+    });
+    expect(screen.getByText("Choose password page")).toBeInTheDocument();
+  });
+
+  it("support admins are sent away from super-admin pages", () => {
+    renderWithProviders(<RequireSuperAdmin role="support"><div>Admins page</div></RequireSuperAdmin>, {
+      route: "/admins",
+      path: "/admins",
+      extraRoutes: [{ path: "/dashboard", element: <div>Dashboard page</div> }],
+    });
+    expect(screen.getByText("Dashboard page")).toBeInTheDocument();
   });
 });

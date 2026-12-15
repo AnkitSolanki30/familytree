@@ -5,6 +5,7 @@ import config from '../../config/config';
 import { NotifierService } from '../../shared/notifier/notifier.service';
 import messages from '../../shared/utils/messages';
 import {
+  sendAccountBlocked,
   sendBadRequest,
   sendConflict,
   sendError,
@@ -54,7 +55,7 @@ export class AuthService {
 
   async completeSignIn(user: any, keepSignedIn: boolean, isNewUser: boolean, provider: string) {
     if (user.status === USER_STATUS.BLOCKED || user.status === USER_STATUS.DELETED) {
-      sendForbidden(messages.common.account_blocked);
+      sendAccountBlocked(messages.common.account_blocked);
     }
     let msg = isNewUser ? messages.auth.signed_up : messages.auth.signed_in;
     const update: Record<string, any> = { lastLoginAt: new Date(), failedLogins: 0, loginLockedUntil: null };

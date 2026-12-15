@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import * as bcrypt from 'bcryptjs';
 import config from '../../config/config';
 import { buildMeta, isValidObjectId, readPageQuery, searchRegex } from '../../shared/utils/common';
 import messages from '../../shared/utils/messages';
@@ -9,7 +8,7 @@ import AccessRequestModel, { ACCESS_REQUEST_STATUS } from '../auth/model/accessR
 import UserModel from '../user/model/user.model';
 import { publicUser } from '../user/user.service';
 import { isAdmin } from './admin.guard';
-import { generateTempPassword, TEMP_PASSWORD_DAYS } from './admin.helpers';
+import { createTempPassword } from './admin.helpers';
 import { ADMIN_ACTION, AdminAuditService } from './adminAudit.service';
 
 const REQUEST_FIELDS = 'name email phone status reviewedBy reviewedAt rejectReason user createdAt';
@@ -101,8 +100,7 @@ export class AdminService {
   async approve(id: string, actor: Actor, ip?: string) {
     const reviewed = { reviewedBy: actor._id, reviewedAt: new Date() };
     const request = await this.claim(id, { status: ACCESS_REQUEST_STATUS.APPROVED, ...reviewed });
-    const tempPassword = generateTempPassword();
-    const expiresAt = new Date(Date.now() + TEMP_PASSWORD_DAYS * 24 * 60 * 60 * 1000);
+    const { tempPassword, passwordHash, expiresAt } = await createTempPassword();
 
     let user: any;
     try {
@@ -112,7 +110,7 @@ export class AdminService {
         phone: request.phone,
         // The admin vouched for this person, so the email does not need a separate check.
         emailVerified: true,
-        passwordHash: await bcrypt.hash(tempPassword, config.saltRounds),
+        passwordHash,
         mustChangePassword: true,
         tempPasswordExpiresAt: expiresAt,
         authProviders: ['email'],

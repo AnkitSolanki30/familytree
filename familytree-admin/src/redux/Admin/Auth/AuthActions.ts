@@ -26,3 +26,14 @@ export const getMe = () => async (dispatch: Dispatch) => {
     throw err;
   }
 };
+
+export const changePassword =
+  (body: { currentPassword: string; newPassword: string; confirmPassword: string; keepSignedIn?: boolean }) =>
+  async (_dispatch: Dispatch) => {
+    try {
+      const response = await instance.post(AuthUrls.changePassword, body);
+      return response;
+    } catch (err) {
+      throw err;
+    }
+  };

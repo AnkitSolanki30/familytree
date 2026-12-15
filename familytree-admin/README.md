@@ -17,7 +17,13 @@ folder layout as `familytree-frontend`, its own sign-in, its own address.
 | Route | Screen | Who |
 | --- | --- | --- |
 | `/login` | Admin sign in | everyone (only admins get through) |
+| `/change-password` | Choose your password (new admins with a temporary password) | the admin who must change it |
+| `/dashboard` | Figures, sign-ups per day, things needing attention | all admins |
 | `/access-requests` | Pending / approved / rejected requests; approve shows the temporary password once | all admins; approve and reject: super admins |
+| `/users` | Search, filters, details; sign out everywhere, new temporary password, block/unblock | all admins; block/unblock: super admins |
+| `/trees` | Trees with owner and counts; members by name and role | all admins |
+| `/admins` | Add admin, change role, remove | super admins |
+| `/audit-log` | Every admin action, filtered by action, admin and dates | all admins |
 
 ## Copied from familytree-frontend
 
@@ -43,7 +49,8 @@ These files started as copies. A fix in one app may be needed in the other too, 
 | `test/setup.ts`, `test/renderWithProviders.tsx` | same path | admin fixtures |
 | `tsconfig.json`, `vite.config.ts`, `public/images/logo.svg` | same path | port 5176 |
 
-New here: `src/base/Layout/AdminLayout.tsx`, `src/base/ConfirmModel/ConfirmModel.tsx`,
+New here: `src/base/Layout/AdminLayout.tsx`, `src/base/ConfirmModel/ConfirmModel.tsx`, `src/base/TempPasswordBanner/*`,
+`src/base/Pager/*`, `src/base/StatusPill/*`, `src/styles/_admin_page.scss`, `src/constants/Labels.ts`,
 `src/modules/AuthModule/*`, `src/modules/AdminModule/*`, `src/redux/Admin/*`.
 
 ## Rules

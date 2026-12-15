@@ -1,4 +1,4 @@
-import { ADMIN_ACCESS_TOKEN } from "../constants/Strings";
+import { ADMIN_ACCESS_TOKEN, ADMIN_PASSWORD_CHANGE } from "../constants/Strings";
 import { getCookie, removeCookie, setCookie } from "./cookieUtils";
 
 const LOGOUT_EVENT = "ft_admin_logout";
@@ -17,6 +17,7 @@ export const isSignedIn = (): boolean => !!getToken();
  */
 export const clearSession = () => {
   removeCookie(ADMIN_ACCESS_TOKEN);
+  removeCookie(ADMIN_PASSWORD_CHANGE);
   try {
     localStorage.setItem(LOGOUT_EVENT, String(Date.now()));
   } catch {
@@ -31,3 +32,10 @@ export const onSignedOutElsewhere = (handler: () => void) => {
   window.addEventListener("storage", listener);
   return () => window.removeEventListener("storage", listener);
 };
+
+/** A new admin signed in with a temporary password and must choose their own before using the console. */
+export const markPasswordChangeRequired = (keepSignedIn: boolean) =>
+  setCookie(ADMIN_PASSWORD_CHANGE, keepSignedIn ? "keep" : "session", keepSignedIn ? 30 : undefined);
+export const isPasswordChangeRequired = (): boolean => !!getCookie(ADMIN_PASSWORD_CHANGE);
+export const passwordChangeKeepsSignedIn = (): boolean => getCookie(ADMIN_PASSWORD_CHANGE) === "keep";
+export const clearPasswordChangeRequired = () => removeCookie(ADMIN_PASSWORD_CHANGE);

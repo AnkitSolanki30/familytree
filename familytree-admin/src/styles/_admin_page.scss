@@ -1,0 +1,99 @@
+@import "./theme_includes/0_theme_settings";
+
+// Shared look for admin list pages: search box, tabs and the white table card.
+.admin_page {
+  .search_box {
+    width: 300px;
+    max-width: 100%;
+  }
+
+  .status_tabs {
+    display: flex;
+    gap: 4px;
+    background: #e9ece8;
+    border-radius: 10px;
+    padding: 4px;
+    align-self: flex-start;
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 16px;
+      background: transparent;
+      color: $ft-muted;
+      font-weight: 500;
+      font-size: 14px;
+      &[aria-selected="true"] {
+        background: $ft-surface;
+        color: $ft-ink;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .admin_card {
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius-lg;
+    padding: 20px;
+  }
+
+  .admin_table {
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius-lg;
+    overflow-x: auto;
+    table {
+      min-width: 760px;
+    }
+    th {
+      font-size: 13px;
+      font-weight: 600;
+      color: $ft-muted;
+      padding: 12px 16px;
+      white-space: nowrap;
+    }
+    td {
+      padding: 13px 16px;
+      font-size: 14px;
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .row_link {
+      font-weight: 600;
+      color: $ft-ink;
+      text-decoration: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .danger_outline {
+    color: $ft-red-ink;
+    border-color: $ft-red-line;
+  }
+
+  .detail_label {
+    font-size: 12px;
+    font-weight: 600;
+    color: $ft-muted;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.admin_page .details_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  font-size: 14px;
+}
+
+.admin_page .add_admin {
+  max-width: 560px;
+}

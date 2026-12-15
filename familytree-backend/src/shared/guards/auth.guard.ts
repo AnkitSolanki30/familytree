@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import config from '../../config/config';
 import UserModel, { USER_STATUS } from '../../modules/user/model/user.model';
 import messages from '../utils/messages';
-import { sendForbidden, sendPasswordChangeRequired, sendUnauthorized } from '../utils/response';
+import { sendAccountBlocked, sendPasswordChangeRequired, sendUnauthorized } from '../utils/response';
 import { ALLOW_DURING_PASSWORD_CHANGE } from './passwordChange.decorator';
 
 /**
@@ -34,8 +34,12 @@ export class UserAuthGuard implements CanActivate {
     }
     const user: any = await UserModel.findById(payload?.sub).lean();
     if (!user || user.status === USER_STATUS.DELETED) sendUnauthorized(messages.common.session_expired);
-    if (user.status === USER_STATUS.BLOCKED) sendForbidden(messages.common.account_blocked);
+    if (user.status === USER_STATUS.BLOCKED) sendAccountBlocked(messages.common.account_blocked);
     if (user.passwordChangedAt && payload.iat * 1000 < new Date(user.passwordChangedAt).getTime() - 1000) {
+      sendUnauthorized(messages.common.session_expired);
+    }
+    // An admin used "Sign out everywhere": every token from before that moment has ended.
+    if (user.sessionsValidAfter && payload.iat * 1000 < new Date(user.sessionsValidAfter).getTime()) {
       sendUnauthorized(messages.common.session_expired);
     }
     if (user.mustChangePassword) {

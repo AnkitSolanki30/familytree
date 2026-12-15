@@ -36,6 +36,8 @@ const userSchema = new Schema(
     // Set when an admin creates the account with a temporary password: the user must choose their own first.
     mustChangePassword: { type: Boolean, default: false },
     tempPasswordExpiresAt: { type: Date },
+    // "Sign out everywhere": tokens issued before this moment are refused.
+    sessionsValidAfter: { type: Date },
     consents: [{ document: String, version: String, acceptedAt: Date, _id: false }],
   },
   { timestamps: true },
@@ -70,6 +72,7 @@ export interface IUser {
   adminRole?: string | null;
   mustChangePassword?: boolean;
   tempPasswordExpiresAt?: Date;
+  sessionsValidAfter?: Date;
   createdAt: Date;
 }
 

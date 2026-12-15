@@ -21,3 +21,18 @@ export const formatWhen = (value: string | Date, now: Date = new Date()): string
   if (days === 1) return "Yesterday";
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 };
+
+/** "12 Dec 2026" */
+export const formatDate = (value: string | Date | null | undefined): string => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** Drops empty values so they are not sent as query parameters; trims text. */
+export const cleanParams = (params: Record<string, any>): Record<string, any> =>
+  Object.fromEntries(
+    Object.entries(params)
+      .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v])
+      .filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== "all"),
+  );

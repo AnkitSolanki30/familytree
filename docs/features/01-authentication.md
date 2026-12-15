@@ -90,6 +90,8 @@ private route answers 403 with `error: "Password Change Required"` (routes opt i
     admin once, valid 7 days. The approved account counts as email-verified.
 13. Changing the password needs the current one, a new one that follows rule 3 and differs from the current one,
     and a matching confirmation. It ends every older session and returns a new token.
+14. Blocked accounts get 403 with `error: "Account Blocked"`; both apps then end the session. An admin's
+    "Sign out everywhere" (`sessionsValidAfter`) ends every older session with 401.
 
 ## Test cases
 **Unit:** phone normalisation; password rule; OTP generate/hash/compare; token expiry helpers.

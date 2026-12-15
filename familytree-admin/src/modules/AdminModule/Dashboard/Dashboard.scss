@@ -1,0 +1,85 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#admin_dashboard {
+  .stat_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .stat_label {
+    font-size: 13px;
+    font-weight: 600;
+    color: $ft-muted;
+  }
+  .stat_value {
+    font-size: 30px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+  .stat_note {
+    font-size: 13px;
+    color: $ft-muted;
+  }
+  .dashboard_row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 16px;
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr;
+    }
+  }
+  .bar_chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 190px;
+    border-bottom: 1px solid $ft-line;
+  }
+  .bar_col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+    position: relative;
+  }
+  .bar {
+    width: 100%;
+    max-width: 28px;
+    background: $ft-green;
+    border-radius: 4px 4px 0 0;
+    min-height: 1px;
+  }
+  .bar_value {
+    font-size: 11px;
+    color: $ft-muted;
+  }
+  .bar_day {
+    position: absolute;
+    bottom: -22px;
+    font-size: 10.5px;
+    color: $ft-muted;
+    white-space: nowrap;
+  }
+  .bar_col:nth-child(even) .bar_day {
+    visibility: hidden;
+  }
+  .signups_card {
+    padding-bottom: 36px;
+  }
+  .attention_link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-decoration: none;
+    color: $ft-ink;
+    padding: 12px;
+    border: 1px solid $ft-line;
+    border-radius: 10px;
+    &:hover {
+      background: $ft-ground;
+    }
+  }
+}

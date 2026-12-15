@@ -25,6 +25,12 @@ export const sendPasswordChangeRequired = (message: string) => {
   throw build(HttpStatus.FORBIDDEN, PASSWORD_CHANGE_REQUIRED, message);
 };
 
+/** 403 with its own error code, so apps can sign a blocked person out. */
+export const ACCOUNT_BLOCKED = 'Account Blocked';
+export const sendAccountBlocked = (message: string) => {
+  throw build(HttpStatus.FORBIDDEN, ACCOUNT_BLOCKED, message);
+};
+
 export const sendNotFound = (message: string) => {
   throw build(HttpStatus.NOT_FOUND, 'Not Found', message);
 };

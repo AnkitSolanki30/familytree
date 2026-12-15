@@ -42,6 +42,14 @@
         font-weight: 600;
       }
     }
+    .nav_count {
+      background: $ft-amber-bg;
+      color: $ft-amber-ink;
+      border-radius: 10px;
+      padding: 0 8px;
+      font-size: 12px;
+      line-height: 20px;
+    }
     .nav_footer {
       margin-top: auto;
       padding: 16px 8px 0;

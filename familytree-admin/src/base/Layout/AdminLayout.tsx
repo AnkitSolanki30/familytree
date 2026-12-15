@@ -1,21 +1,23 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ACCESS_REQUESTS, LOGIN } from "../../constants/RouteUrls";
+import { ACCESS_REQUESTS, ADMINS, AUDIT_LOG, DASHBOARD, LOGIN, TREES, USERS } from "../../constants/RouteUrls";
+import { ROLE_LABELS } from "../../constants/Labels";
 import { useAppDispatch } from "../../redux/HooksRedux";
 import { RootState } from "../../redux/rootReducer";
 import { getMe } from "../../redux/Admin/Auth/AuthActions";
+import { listAccessRequests } from "../../redux/Admin/AccessRequests/AccessRequestsActions";
+import { setPendingRequests } from "../../redux/Admin/Ui/UiSlice";
 import { resetAuth } from "../../redux/Admin/Auth/AuthSlice";
 import { clearSession, onSignedOutElsewhere } from "../../utils/session";
 import "./AdminLayout.scss";
-
-export const ROLE_LABELS: Record<string, string> = { super_admin: "Super admin", support: "Support" };
 
 /** Side menu + page. Loads the signed-in admin once (a non-admin or expired token is sent to sign in). */
 const AdminLayout = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const admin = useSelector((state: RootState) => state.auth.admin);
+  const pending = useSelector((state: RootState) => state.ui.pendingRequests);
 
   useEffect(() => {
     if (!admin) {
@@ -25,6 +27,13 @@ const AdminLayout = () => {
       });
     }
   }, [admin, dispatch, navigate]);
+
+  // The waiting count beside "Access requests" (the requests page keeps it up to date).
+  useEffect(() => {
+    dispatch(listAccessRequests({ status: "pending", page: 1, limit: 1 }))
+      .then((response: any) => dispatch(setPendingRequests(response?.data?.meta?.summary?.pending ?? 0)))
+      .catch(() => undefined);
+  }, [dispatch]);
 
   useEffect(
     () =>
@@ -48,8 +57,26 @@ const AdminLayout = () => {
           <img src="/images/logo.svg" alt="" width={24} height={24} />
           FamilyTree Admin
         </div>
+        <NavLink to={DASHBOARD} className="nav_link">
+          Dashboard
+        </NavLink>
         <NavLink to={ACCESS_REQUESTS} className="nav_link">
           Access requests
+          {pending ? <span className="nav_count" aria-label={`${pending} waiting`}>{pending}</span> : null}
+        </NavLink>
+        <NavLink to={USERS} className="nav_link">
+          Users
+        </NavLink>
+        <NavLink to={TREES} className="nav_link">
+          Trees
+        </NavLink>
+        {admin?.adminRole === "super_admin" ? (
+          <NavLink to={ADMINS} className="nav_link">
+            Admins
+          </NavLink>
+        ) : null}
+        <NavLink to={AUDIT_LOG} className="nav_link">
+          Audit log
         </NavLink>
         <div className="nav_footer">
           <div className="fw-semibold text-white text-truncate">{admin?.name}</div>

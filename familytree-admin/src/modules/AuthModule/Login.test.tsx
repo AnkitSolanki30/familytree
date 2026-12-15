@@ -10,7 +10,10 @@ const renderLogin = () =>
   renderWithProviders(<Login />, {
     route: "/login",
     path: "/login",
-    extraRoutes: [{ path: "/access-requests", element: <div>Requests page</div> }],
+    extraRoutes: [
+      { path: "/dashboard", element: <div>Dashboard page</div> },
+      { path: "/change-password", element: <div>Choose password page</div> },
+    ],
   });
 
 describe("Admin Login", () => {
@@ -29,7 +32,7 @@ describe("Admin Login", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("signs in through the admin endpoint, keeps the admin in the store and opens requests", async () => {
+  it("signs in through the admin endpoint, keeps the admin in the store and opens the dashboard", async () => {
     const post = vi.spyOn(instance, "post").mockResolvedValue({
       status: 200,
       data: { msg: "Signed in", data: { token: "admin-jwt", user: superAdmin } },
@@ -38,11 +41,24 @@ describe("Admin Login", () => {
     await userEvent.type(screen.getByLabelText("Email"), "owner@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Owner2026");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText("Requests page")).toBeInTheDocument();
+    expect(await screen.findByText("Dashboard page")).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith("/admin/auth/login", { email: "owner@example.com", password: "Owner2026", keepSignedIn: false });
     expect(getCookie("ADMIN_ACCESS_TOKEN")).toBe("admin-jwt");
     expect(getCookie("ACCESS_TOKEN")).toBe("");
     expect((store.getState() as any).auth.admin.email).toBe("owner@example.com");
+  });
+
+  it("a new admin with a temporary password chooses a password first", async () => {
+    vi.spyOn(instance, "post").mockResolvedValue({
+      status: 200,
+      data: { msg: "Signed in", data: { token: "admin-jwt", user: { ...superAdmin, mustChangePassword: true } } },
+    });
+    renderLogin();
+    await userEvent.type(screen.getByLabelText("Email"), "new@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "Kx7m-42Pq-Ra9v");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Choose password page")).toBeInTheDocument();
+    expect(getCookie("ADMIN_PASSWORD_CHANGE")).toBe("session");
   });
 
   it("stays on the page when sign-in is refused", async () => {

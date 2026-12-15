@@ -30,6 +30,8 @@ test.describe("Authentication", () => {
     await admin.getByLabel("Email").fill(E2E_ADMIN.email);
     await admin.getByLabel("Password").fill(E2E_ADMIN.password);
     await admin.getByRole("button", { name: "Sign in" }).click();
+    await expect(admin.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await admin.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /Access requests/ }).click();
     await expect(admin.getByRole("heading", { name: "Access requests" })).toBeVisible();
     await admin.getByLabel("Search requests").fill(email);
     await admin.getByRole("button", { name: "Approve Kavya Sharma" }).click();
