@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import messages from '../../shared/utils/messages';
 import AccessRequestModel, { ACCESS_REQUEST_STATUS } from '../auth/model/accessRequest.model';
+import PasswordResetRequestModel, { PASSWORD_RESET_STATUS } from '../auth/model/passwordResetRequest.model';
 import TreeModel from '../trees/model/tree.model';
 import { RESTORE_WINDOW_MS } from '../trees/trees.helpers';
 import UserModel, { USER_STATUS, USER_TYPE } from '../user/model/user.model';
@@ -16,7 +17,7 @@ export class AdminDashboardService {
     const familyUsers = { userType: USER_TYPE.USER, status: { $ne: USER_STATUS.DELETED } };
     const firstDay = new Date(now.getTime() - (SIGNUP_DAYS - 1) * DAY_MS);
     const since = new Date(`${dayKey(firstDay)}T00:00:00+05:30`);
-    const [users, newUsers, activeUsers, trees, treesInBin, people, signupRows, pendingRequests, expiredTempPasswords, blockedUsers] =
+    const [users, newUsers, activeUsers, trees, treesInBin, people, signupRows, pendingRequests, pendingPasswordResets, expiredTempPasswords, blockedUsers] =
       await Promise.all([
         UserModel.countDocuments(familyUsers),
         UserModel.countDocuments({ ...familyUsers, createdAt: { $gte: new Date(now.getTime() - 7 * DAY_MS) } }),
@@ -29,6 +30,7 @@ export class AdminDashboardService {
           { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: INDIA_TIME_ZONE } }, count: { $sum: 1 } } },
         ]),
         AccessRequestModel.countDocuments({ status: ACCESS_REQUEST_STATUS.PENDING }),
+        PasswordResetRequestModel.countDocuments({ status: PASSWORD_RESET_STATUS.PENDING }),
         UserModel.countDocuments({ mustChangePassword: true, tempPasswordExpiresAt: { $lt: now } }),
         UserModel.countDocuments({ status: USER_STATUS.BLOCKED }),
       ]);
@@ -42,7 +44,7 @@ export class AdminDashboardService {
         treesInBin,
         people: people[0]?.total ?? 0,
         signupsPerDay: fillDays(counts, SIGNUP_DAYS, now),
-        attention: { pendingRequests, expiredTempPasswords, blockedUsers },
+        attention: { pendingRequests, pendingPasswordResets, expiredTempPasswords, blockedUsers },
       },
       msg: messages.admin.dashboard,
     };

@@ -14,6 +14,7 @@ export const ADMIN_ACTION = {
   USER_TEMP_PASSWORD: 'user.temp_password_issued',
   USER_BLOCKED: 'user.blocked',
   USER_UNBLOCKED: 'user.unblocked',
+  PASSWORD_RESET_DISMISSED: 'password_reset.dismissed',
   ADMIN_ADDED: 'admin.added',
   ADMIN_ROLE_CHANGED: 'admin.role_changed',
   ADMIN_REMOVED: 'admin.removed',

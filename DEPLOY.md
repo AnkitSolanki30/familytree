@@ -88,6 +88,16 @@ taken), change the address in `render.yaml` (the `/api/*` rewrite, in **both** t
    copy it and send it to them (WhatsApp, call…). It works for 7 days.
 3. They sign in with it and must choose their own password first.
 
+**Forgot password:** they click **Forgot password?** and enter their email. You open **Access requests** →
+**Password resets** → **Set temporary password** and send it the same way. Only super admins can set
+temporary passwords.
+
+**Sign-in limit:** 5 tries per device in 10 minutes (sign-in, request login, forgot password, admin sign-in), then
+10 minutes' wait. After the first deploy, check it sees real addresses: sign in to the admin console from your
+phone on mobile data and from your computer on Wi-Fi, then open **Audit log**. The **From** column should show two
+different addresses. If both show the same one, set `ATTEMPT_LIMIT_MAX=0` on the API at once (turns the limit off)
+and report it.
+
 **Free plan:** the API sleeps after 15 minutes without visits; the first visit after that takes
 ~30–60 seconds. Change `plan: free` to `plan: starter` in `render.yaml` (paid) to keep it awake.
 
@@ -112,7 +122,7 @@ website working in between.
 
 | What | Why | How |
 | --- | --- | --- |
-| **Email (SendGrid)** | "Forgot password" links | SendGrid account → verified sender → on Render set `EMAIL_PROVIDER=sendgrid` (in `render.yaml`), `SENDGRID_API_KEY`, `SENDGRID_MAIL` |
+| Email (SendGrid, later) | Not needed now: admins set temporary passwords. Only for the emailed reset link kept for later | SendGrid account → verified sender → on Render set `EMAIL_PROVIDER=sendgrid` (in `render.yaml`), `SENDGRID_API_KEY`, `SENDGRID_MAIL` |
 | SMS provider (later) | Mobile-code sign-in is hidden until one is set up | Choose MSG91 or Twilio; it needs a small code change plus `SMS_PROVIDER` + keys on Render |
 | Google sign-in (optional) | "Continue with Google" | Google Cloud OAuth client ID → `GOOGLE_CLIENT_ID` (api) and `VITE_GOOGLE_CLIENT_ID` (web), add the site address as an authorised origin |
 | Own domain (optional) | `familytree.in` instead of onrender.com | Render → familytree-web (and familytree-admin, e.g. `admin.familytree.in`) → Settings → Custom Domains; then update `CORS_ORIGINS` and `WEB_APP_URL` |
@@ -130,6 +140,8 @@ website working in between.
 - **Fallback if the `/api` forwarding misbehaves:** on `familytree-web` set
   `VITE_REACT_APP_BASE_URL=https://familytree-api.onrender.com/api`, make sure `CORS_ORIGINS` on the
   API is the website address, and redeploy the website.
+- **"Too many attempts from this device. Please wait 10 minutes…"** → 5 tries in 10 minutes from that network;
+  it clears by itself. Everyone blocked at once → set `ATTEMPT_LIMIT_MAX=0` on the API (see "Sign-in limit").
 - **Admin console says "Email or password is wrong" for your account** → the account is not an admin. Set
   `SUPER_ADMIN_EMAIL` to that email on the API and redeploy it: an existing account is made super admin and
   keeps its password.

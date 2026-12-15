@@ -18,7 +18,7 @@ describe("Dashboard", () => {
           treesInBin: 2,
           people: 3180,
           signupsPerDay: days,
-          attention: { pendingRequests: 3, expiredTempPasswords: 1, blockedUsers: 0 },
+          attention: { pendingRequests: 3, pendingPasswordResets: 2, expiredTempPasswords: 1, blockedUsers: 0 },
         },
       },
     });
@@ -32,6 +32,7 @@ describe("Dashboard", () => {
     const total = days.reduce((s, d) => s + d.count, 0);
     expect(screen.getByRole("img", { name: `Sign-ups per day for the last 14 days, ${total} in total` })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Access requests waiting\s*3/ })).toHaveAttribute("href", "/access-requests");
+    expect(screen.getByRole("link", { name: /Password resets waiting\s*2/ })).toHaveAttribute("href", "/access-requests?view=resets");
     expect(screen.getByRole("link", { name: /Temporary passwords expired\s*1/ })).toHaveAttribute("href", "/users?filter=mustChangePassword");
   });
 

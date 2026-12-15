@@ -105,6 +105,15 @@ describe("AccessRequests", () => {
     );
   });
 
+  it("the switch links to password resets", async () => {
+    mockList();
+    renderPage();
+    await screen.findByText("Arjun Sharma");
+    const nav = screen.getByRole("navigation", { name: "Request type" });
+    expect(within(nav).getByRole("link", { name: /Sign-up requests/ })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: /Password resets/ })).toHaveAttribute("href", "/access-requests?view=resets");
+  });
+
   it("shows an empty state", async () => {
     mockList([], { totalPages: 0, totalRecords: 0, summary: { pending: 0, approved: 0, rejected: 0 } });
     renderPage();

@@ -56,6 +56,10 @@ const messages = {
     password_same: 'The new password must be different from the current one.',
     current_password_wrong: 'Your current password is not right.',
     password_changed: 'Your password has been changed.',
+    password_help_sent:
+      'If an account uses this email, our admin will set a temporary password and share it with you.',
+    too_many_attempts: (minutes: number) =>
+      `Too many attempts from this device. Please wait ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} and try again.`,
   },
   admin: {
     signed_in: 'Signed in to the admin console.',
@@ -94,6 +98,11 @@ const messages = {
     admin_not_found: 'This admin does not exist.',
     last_super_admin: 'There must always be at least one super admin.',
     audit: 'Audit log.',
+    password_resets: 'Password reset requests.',
+    reset_not_found: 'This password reset request does not exist.',
+    reset_handled: 'This password reset request has already been handled.',
+    reset_dismissed: 'Password reset request dismissed.',
+    reset_not_possible: 'This account can no longer get a temporary password here.',
   },
   user: {
     profile: 'Profile details.',

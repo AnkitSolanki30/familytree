@@ -69,7 +69,10 @@ Ctrl+K search, family friends (PER-16), sibling order (PER-17), linking a parent
 
 **Part B ✅:** admin dashboard, users (sign out everywhere, temporary password, block), trees, admins and audit log.
 
-**Result:** backend 122 unit + 154 API tests, website 138 component tests, admin 33 component tests, 28 browser
+**Forgot password + sign-in limit ✅:** forgot password goes to a super admin (Access requests → Password resets);
+temporary passwords are super-admin only; 5 attempts per device in 10 minutes, then a 10-minute wait (AUTH-04, AUTH-15).
+
+**Result:** backend 122 unit + 173 API tests, website 140 component tests, admin 41 component tests, 28 browser
 tests, all passing; all three production builds pass.
 
 ## Phase 2 – Collaboration & memories (MVP launch)

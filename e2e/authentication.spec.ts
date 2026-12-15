@@ -72,27 +72,39 @@ test.describe("Authentication", () => {
     await adminContext.close();
   });
 
-  test("forgot password: reset link sets a new password", async ({ page }) => {
+  test("forgot password → super admin sets a temporary password in the admin console → sign in → choose password", async ({ page, browser }) => {
     const email = await newUserWithTree(page, "Kavya Patel");
     await signOut(page);
 
+    // 1. Ask for a new password on the family site
     await page.getByRole("link", { name: "Forgot password?" }).click();
     await page.getByLabel("Email").fill(email);
-    const [sent] = await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith("/api/auth/forgot-password")),
-      page.getByRole("button", { name: "Send reset link" }).click(),
-    ]);
-    await expect(page.getByRole("status")).toContainText("we have sent a link");
-    const token = (await sent.json()).data.devToken;
+    await page.getByRole("button", { name: "Ask for a new password" }).click();
+    await expect(page.getByRole("status")).toContainText("our admin will set a temporary password");
 
-    await page.goto(`/auth/reset-password?token=${token}`);
-    await page.getByLabel("New password").fill("NewFamily2027");
-    await page.getByLabel("Type it again").fill("NewFamily2027");
-    await page.getByRole("button", { name: "Save new password" }).click();
+    // 2. The super admin sets a temporary password from Access requests → Password resets
+    const adminContext = await browser.newContext({ baseURL: ADMIN_URL });
+    const admin = await adminContext.newPage();
+    await admin.goto("/login");
+    await admin.getByLabel("Email").fill(E2E_ADMIN.email);
+    await admin.getByLabel("Password").fill(E2E_ADMIN.password);
+    await admin.getByRole("button", { name: "Sign in" }).click();
+    await admin.getByRole("link", { name: /Password resets waiting/ }).click();
+    await expect(admin.getByRole("navigation", { name: "Request type" }).getByRole("link", { name: /Password resets/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await admin.getByLabel("Search password resets").fill(email);
+    await admin.getByRole("button", { name: "Set a temporary password for Kavya Patel" }).click();
+    await admin.getByRole("dialog").getByRole("button", { name: "Set temporary password" }).click();
+    const temp = (await admin.getByTestId("temp-password").textContent())!.trim();
+    await adminContext.close();
+
+    // 3. The old password no longer works; the temporary one leads to "Choose your password"
+    await signInWithPassword(page, email, "Family2026");
     await expect(page).toHaveURL(/\/auth\/login$/);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill("NewFamily2027");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await signInWithPassword(page, email, temp);
+    await choosePassword(page, temp, "NewFamily2027");
     await expect(page).toHaveURL(/\/app\/home$/);
   });
 

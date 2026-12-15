@@ -13,6 +13,7 @@ interface IAuditRow {
   actor: { _id: string; name: string; email: string } | null;
   actorEmail?: string;
   details: Record<string, any>;
+  ip?: string;
   createdAt: string;
 }
 
@@ -34,6 +35,7 @@ export const describeTarget = (row: IAuditRow): string => {
   const who = [d.name, d.email].filter(Boolean).join(" · ");
   if (row.action === "access_request.rejected" && d.reason) return `${who} · reason: ${d.reason}`;
   if (row.action === "admin.role_changed") return `${who} · ${ROLE_LABELS[d.from] ?? d.from} → ${ROLE_LABELS[d.to] ?? d.to}`;
+  if (row.action === "user.temp_password_issued" && d.passwordResetId) return `${who} · asked for a new password`;
   if (row.action === "admin.added") return `${who} · ${ROLE_LABELS[d.role] ?? d.role}${d.newAccount ? " (new account)" : ""}`;
   return who || "—";
 };
@@ -131,6 +133,7 @@ const AuditLog = () => {
                 <th scope="col">Admin</th>
                 <th scope="col">Action</th>
                 <th scope="col">About</th>
+                <th scope="col">From</th>
               </tr>
             </thead>
             <tbody>
@@ -142,6 +145,7 @@ const AuditLog = () => {
                     <StatusPill text={ACTION_LABELS[r.action] ?? r.action} kind={ACTION_KIND[r.action] ?? "grey"} />
                   </td>
                   <td>{describeTarget(r)}</td>
+                  <td className="text-muted text-nowrap small">{r.ip ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

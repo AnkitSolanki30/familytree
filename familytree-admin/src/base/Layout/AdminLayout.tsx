@@ -7,7 +7,8 @@ import { useAppDispatch } from "../../redux/HooksRedux";
 import { RootState } from "../../redux/rootReducer";
 import { getMe } from "../../redux/Admin/Auth/AuthActions";
 import { listAccessRequests } from "../../redux/Admin/AccessRequests/AccessRequestsActions";
-import { setPendingRequests } from "../../redux/Admin/Ui/UiSlice";
+import { listPasswordResets } from "../../redux/Admin/PasswordResets/PasswordResetsActions";
+import { setPendingRequests, setPendingResets } from "../../redux/Admin/Ui/UiSlice";
 import { resetAuth } from "../../redux/Admin/Auth/AuthSlice";
 import { clearSession, onSignedOutElsewhere } from "../../utils/session";
 import "./AdminLayout.scss";
@@ -17,7 +18,9 @@ const AdminLayout = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const admin = useSelector((state: RootState) => state.auth.admin);
-  const pending = useSelector((state: RootState) => state.ui.pendingRequests);
+  const pendingRequests = useSelector((state: RootState) => state.ui.pendingRequests);
+  const pendingResets = useSelector((state: RootState) => state.ui.pendingResets);
+  const pending = (pendingRequests ?? 0) + (pendingResets ?? 0);
 
   useEffect(() => {
     if (!admin) {
@@ -28,10 +31,14 @@ const AdminLayout = () => {
     }
   }, [admin, dispatch, navigate]);
 
-  // The waiting count beside "Access requests" (the requests page keeps it up to date).
+  // The waiting count beside "Access requests": sign-up requests plus password resets
+  // (the requests page keeps both up to date).
   useEffect(() => {
     dispatch(listAccessRequests({ status: "pending", page: 1, limit: 1 }))
       .then((response: any) => dispatch(setPendingRequests(response?.data?.meta?.summary?.pending ?? 0)))
+      .catch(() => undefined);
+    dispatch(listPasswordResets({ status: "pending", page: 1, limit: 1 }))
+      .then((response: any) => dispatch(setPendingResets(response?.data?.meta?.summary?.pending ?? 0)))
       .catch(() => undefined);
   }, [dispatch]);
 

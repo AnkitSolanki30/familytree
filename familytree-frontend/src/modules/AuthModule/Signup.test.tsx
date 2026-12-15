@@ -78,11 +78,35 @@ describe("ResetPassword", () => {
 });
 
 describe("ForgotPassword", () => {
-  it("shows the server's neutral message after sending", async () => {
-    vi.spyOn(instance, "post").mockResolvedValue({ status: 200, data: { msg: "If an account uses this email, we have sent a link." } });
+  it("asks the admin for a new password and shows the neutral answer", async () => {
+    const post = vi.spyOn(instance, "post").mockResolvedValue({
+      status: 200,
+      data: { msg: "If an account uses this email, our admin will set a temporary password and share it with you." },
+    });
+    renderWithProviders(<ForgotPassword />);
+    expect(screen.getByRole("heading", { name: "Forgot your password?" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Email"), " a@b.co ");
+    await userEvent.click(screen.getByRole("button", { name: "Ask for a new password" }));
+    expect(post).toHaveBeenCalledWith("/auth/password-help", { email: "a@b.co" });
+    expect(await screen.findByRole("status")).toHaveTextContent("our admin will set a temporary password");
+    expect(screen.queryByRole("button", { name: "Ask for a new password" })).not.toBeInTheDocument();
+  });
+
+  it("checks the email before sending", async () => {
+    const post = vi.spyOn(instance, "post");
+    renderWithProviders(<ForgotPassword />);
+    await userEvent.click(screen.getByRole("button", { name: "Ask for a new password" }));
+    expect(screen.getByText("Email is required")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("stays on the form when the device must wait (the message comes from the server)", async () => {
+    vi.spyOn(instance, "post").mockRejectedValue({ response: { status: 429 } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
     renderWithProviders(<ForgotPassword />);
     await userEvent.type(screen.getByLabelText("Email"), "a@b.co");
-    await userEvent.click(screen.getByRole("button", { name: "Send reset link" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("If an account uses this email");
+    await userEvent.click(screen.getByRole("button", { name: "Ask for a new password" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ask for a new password" })).toBeEnabled());
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

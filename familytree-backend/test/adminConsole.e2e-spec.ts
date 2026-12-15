@@ -41,6 +41,7 @@ describe('Admin console Part B (API)', () => {
         ['get', `/api/admin/users/${target.userId}`],
         ['get', '/api/admin/trees'],
         ['get', '/api/admin/audit'],
+        ['get', '/api/admin/password-resets'],
       ];
       for (const [method, url] of open) {
         await api(app)[method](url).expect(401);
@@ -52,10 +53,11 @@ describe('Admin console Part B (API)', () => {
         ['post', '/api/admin/admins'],
         ['post', `/api/admin/users/${target.userId}/block`],
         ['post', `/api/admin/users/${target.userId}/unblock`],
+        ['post', `/api/admin/users/${target.userId}/temp-password`],
       ]) {
         await as(support)[method](url).expect(403);
       }
-      // Support may sign people out and issue temporary passwords
+      // Support may sign people out, but only super admins set temporary passwords
       await as(support).post(`/api/admin/users/${target.userId}/sign-out`).expect(200);
     });
   });
@@ -88,7 +90,7 @@ describe('Admin console Part B (API)', () => {
       expect(d.signupsPerDay).toHaveLength(14);
       expect(d.signupsPerDay.at(-1).count).toBe(2);
       expect(d.signupsPerDay.reduce((sum, x) => sum + x.count, 0)).toBe(3); // 10 days ago is inside 14 days
-      expect(d.attention).toEqual({ pendingRequests: 1, expiredTempPasswords: 1, blockedUsers: 1 });
+      expect(d.attention).toEqual({ pendingRequests: 1, pendingPasswordResets: 0, expiredTempPasswords: 1, blockedUsers: 1 });
     });
   });
 

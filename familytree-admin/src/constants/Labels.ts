@@ -12,6 +12,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "user.unblocked": "User unblocked",
   "user.signed_out_everywhere": "User signed out everywhere",
   "user.temp_password_issued": "New temporary password",
+  "password_reset.dismissed": "Password reset dismissed",
   "admin.added": "Admin added",
   "admin.role_changed": "Admin role changed",
   "admin.removed": "Admin removed",

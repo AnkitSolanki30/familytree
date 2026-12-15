@@ -7,11 +7,13 @@ import {
   AdminAuditController,
   AdminAuthController,
   AdminDashboardController,
+  AdminPasswordResetsController,
   AdminTreesController,
   AdminUsersController,
 } from './admin.controller';
 import { AdminAdminsService } from './adminAdmins.service';
 import { AdminDashboardService } from './adminDashboard.service';
+import { AdminPasswordResetsService } from './adminPasswordResets.service';
 import { AdminTreesService } from './adminTrees.service';
 import { AdminUsersService } from './adminUsers.service';
 import { AdminGuard } from './admin.guard';
@@ -24,6 +26,7 @@ import { AdminAuditService } from './adminAudit.service';
   controllers: [
     AdminAuthController,
     AdminAccessRequestsController,
+    AdminPasswordResetsController,
     AdminDashboardController,
     AdminUsersController,
     AdminTreesController,
@@ -35,6 +38,7 @@ import { AdminAuditService } from './adminAudit.service';
     AdminAuditService,
     AdminDashboardService,
     AdminUsersService,
+    AdminPasswordResetsService,
     AdminTreesService,
     AdminAdminsService,
     AdminGuard,

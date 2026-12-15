@@ -225,7 +225,7 @@ const Users = () => {
                           {u.status !== "blocked" ? (
                             <StandardButton label="Sign out everywhere" variant="outline-secondary" ariaLabel={`Sign ${u.name} out everywhere`} onClick={() => setDialog({ action: "signOut", user: u })} />
                           ) : null}
-                          {u.email && u.status !== "blocked" ? (
+                          {isSuper && u.email && u.status !== "blocked" ? (
                             <StandardButton label="New temporary password" variant="outline-secondary" ariaLabel={`New temporary password for ${u.name}`} onClick={() => setDialog({ action: "tempPassword", user: u })} />
                           ) : null}
                           {isSuper && u.status !== "blocked" ? (

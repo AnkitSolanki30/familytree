@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import ConfirmModel from "../../../base/ConfirmModel/ConfirmModel";
 import TempPasswordBanner from "../../../base/TempPasswordBanner/TempPasswordBanner";
 import Pager from "../../../base/Pager/Pager";
@@ -16,6 +17,8 @@ import {
 } from "../../../redux/Admin/AccessRequests/AccessRequestsActions";
 import { IAccessRequest, IRequestSummary, RequestStatus } from "../../../redux/Admin/AccessRequests/AccessRequestsInterface";
 import { ConditionalRender, debounceCall, formatWhen } from "../../../utils/helpers";
+import PasswordResets from "./PasswordResets";
+import RequestsSwitch from "./RequestsSwitch";
 import "./AccessRequests.scss";
 
 const TABS: Array<{ status: RequestStatus; label: string }> = [
@@ -31,7 +34,7 @@ interface Approved {
 }
 
 /** Sign-up requests: super admins approve (creates the account + a temporary password) or reject. */
-const AccessRequests = () => {
+const SignupRequests = () => {
   const dispatch = useAppDispatch();
   const admin = useSelector((state: RootState) => state.auth.admin);
   const canDecide = admin?.adminRole === "super_admin";
@@ -131,6 +134,8 @@ const AccessRequests = () => {
           />
         </div>
       </div>
+
+      <RequestsSwitch active="signups" />
 
       <ConditionalRender condition={approved}>
         <TempPasswordBanner
@@ -235,6 +240,12 @@ const AccessRequests = () => {
       </ConditionalRender>
     </div>
   );
+};
+
+/** The Access requests page: sign-up requests, or password resets with ?view=resets. */
+const AccessRequests = () => {
+  const [params] = useSearchParams();
+  return params.get("view") === "resets" ? <PasswordResets /> : <SignupRequests />;
 };
 
 export default AccessRequests;

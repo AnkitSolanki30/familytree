@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { ACCESS_REQUEST_STATUS } from '../../auth/model/accessRequest.model';
+import { PASSWORD_RESET_STATUS } from '../../auth/model/passwordResetRequest.model';
 import { ADMIN_ROLE } from '../../user/model/user.model';
 import { ADMIN_ACTION } from '../adminAudit.service';
 
@@ -42,6 +43,12 @@ class PageDto {
 
   @IsOptional()
   limit?: string;
+}
+
+export class ListPasswordResetsDto extends PageDto {
+  @IsOptional()
+  @IsIn(Object.values(PASSWORD_RESET_STATUS), { message: 'Choose pending, done or dismissed' })
+  status?: string;
 }
 
 export class ListUsersDto extends PageDto {

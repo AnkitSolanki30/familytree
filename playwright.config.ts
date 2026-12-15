@@ -38,6 +38,8 @@ export default defineConfig({
         MONGO_URL: E2E_MONGO_URL,
         JWT_SECRET: "e2e-only-secret-not-for-production",
         EXPOSE_DEV_CODES: "true",
+        // Every test signs in from this one computer; the 5-tries limit has its own API tests.
+        ATTEMPT_LIMIT_MAX: "100000",
         EMAIL_PROVIDER: "console",
         SMS_PROVIDER: "console",
         CORS_ORIGINS: "http://localhost:5175,http://localhost:5176",

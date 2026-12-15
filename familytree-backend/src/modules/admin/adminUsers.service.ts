@@ -4,6 +4,7 @@ import { buildMeta, isValidObjectId, readPageQuery, searchRegex } from '../../sh
 import messages from '../../shared/utils/messages';
 import { sendBadRequest, sendConflict, sendForbidden, sendNotFound } from '../../shared/utils/response';
 import AccessRequestModel from '../auth/model/accessRequest.model';
+import PasswordResetRequestModel, { PASSWORD_RESET_STATUS } from '../auth/model/passwordResetRequest.model';
 import MembershipModel from '../trees/model/membership.model';
 import UserModel, { USER_STATUS, USER_TYPE } from '../user/model/user.model';
 import { maskPhone } from '../user/user.helpers';
@@ -123,7 +124,11 @@ export class AdminUsersService {
    * A new temporary password (forgotten password while email is not set up). Ends every session and
    * makes the person choose their own password at the next sign-in. Shown to the admin once.
    */
-  async issueTempPassword(id: string, actor: Actor, ip?: string) {
+  /**
+   * New temporary password, returned once. Also closes any waiting "forgot password" request
+   * for this person, since it has now been answered. extraDetails go into the audit row.
+   */
+  async issueTempPassword(id: string, actor: Actor, ip?: string, extraDetails: Record<string, any> = {}) {
     const user = await this.findTarget(id, actor);
     if (!user.email) sendBadRequest(messages.admin.no_email);
     const { tempPassword, passwordHash, expiresAt } = await createTempPassword();
@@ -147,9 +152,13 @@ export class AdminUsersService {
       action: ADMIN_ACTION.USER_TEMP_PASSWORD,
       targetType: 'user',
       targetId: user._id,
-      details: { email: user.email, name: user.name, tempPasswordExpiresAt: expiresAt },
+      details: { email: user.email, name: user.name, tempPasswordExpiresAt: expiresAt, ...extraDetails },
       ip,
     });
+    await PasswordResetRequestModel.updateMany(
+      { user: user._id, status: PASSWORD_RESET_STATUS.PENDING },
+      { $set: { status: PASSWORD_RESET_STATUS.DONE, handledBy: actor._id, handledAt: new Date() } },
+    );
     return { data: { tempPassword, tempPasswordExpiresAt: expiresAt }, msg: messages.admin.temp_password_issued(user.name) };
   }
 

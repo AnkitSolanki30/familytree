@@ -2,6 +2,12 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 
+/** A whole number from the environment; empty or not a number means the default. */
+function readLimit(value: string | undefined, fallback: number): number {
+  const n = Number(value?.trim());
+  return value?.trim() && Number.isInteger(n) && n >= 0 ? n : fallback;
+}
+
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT, 10) || 4000,
@@ -34,6 +40,13 @@ const config = {
     name: (process.env.SUPER_ADMIN_NAME || 'Super admin').trim(),
   },
   exposeDevCodes: process.env.EXPOSE_DEV_CODES === 'true',
+  // Sign-in, request login and password help: this many tries per device (network address) in the
+  // window, then the device waits blockMs. ATTEMPT_LIMIT_MAX=0 turns the limit off (emergency switch).
+  attemptLimit: {
+    max: readLimit(process.env.ATTEMPT_LIMIT_MAX, 5),
+    windowMs: 10 * 60 * 1000,
+    blockMs: 10 * 60 * 1000,
+  },
   limits: {
     freePeoplePerTree: 250,
     freeStorageBytes: 2 * 1024 * 1024 * 1024,

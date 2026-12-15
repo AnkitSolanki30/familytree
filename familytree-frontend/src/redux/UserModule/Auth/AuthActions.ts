@@ -70,6 +70,17 @@ export const loginUser = (body: ILogin) => async (_dispatch: Dispatch) => {
   }
 };
 
+/** Forgot password: asks a super admin to set a temporary password. */
+export const requestPasswordHelp = (email: string) => async (_dispatch: Dispatch) => {
+  try {
+    const response = await instance.post(AuthUrls.passwordHelp, { email });
+    return response;
+  } catch (err) {
+    throw err;
+  }
+};
+
+/** Emailed reset link. Not used by the app for now; kept for later. */
 export const forgotPassword = (email: string) => async (_dispatch: Dispatch) => {
   try {
     const response = await instance.post(AuthUrls.forgotPassword, { email });

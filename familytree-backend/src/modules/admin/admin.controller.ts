@@ -1,4 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
+import { AttemptLimitGuard } from '../../shared/attemptLimit/attemptLimit.guard';
+import { clientIp } from '../../shared/attemptLimit/clientIp';
 import { UserAuthGuard } from '../../shared/guards/auth.guard';
 import { LoginDto } from '../auth/dto/authDto';
 import { ADMIN_ROLE } from '../user/model/user.model';
@@ -7,6 +9,7 @@ import { AdminService } from './admin.service';
 import { AdminAdminsService } from './adminAdmins.service';
 import { AdminAuditService } from './adminAudit.service';
 import { AdminDashboardService } from './adminDashboard.service';
+import { AdminPasswordResetsService } from './adminPasswordResets.service';
 import { AdminTreesService } from './adminTrees.service';
 import { AdminUsersService } from './adminUsers.service';
 import {
@@ -14,6 +17,7 @@ import {
   ChangeRoleDto,
   ListAccessRequestsDto,
   ListAuditDto,
+  ListPasswordResetsDto,
   ListTreesDto,
   ListUsersDto,
   RejectAccessRequestDto,
@@ -26,10 +30,11 @@ export class AdminAuthController {
   //desc Sign in to the admin console (admins only)
   //route POST /admin/auth/login
   //access Public
+  @UseGuards(AttemptLimitGuard)
   @Post('login')
   @HttpCode(200)
   login(@Body() body: LoginDto, @Request() req) {
-    return this.adminService.login(body, req.ip);
+    return this.adminService.login(body, clientIp(req));
   }
 
   //desc The signed-in admin
@@ -62,7 +67,7 @@ export class AdminAccessRequestsController {
   @Post(':id/approve')
   @HttpCode(200)
   approve(@Param('id') id: string, @Request() req) {
-    return this.adminService.approve(id, req.headers.user_details, req.ip);
+    return this.adminService.approve(id, req.headers.user_details, clientIp(req));
   }
 
   //desc Reject a request (optional reason)
@@ -72,7 +77,41 @@ export class AdminAccessRequestsController {
   @Post(':id/reject')
   @HttpCode(200)
   reject(@Param('id') id: string, @Body() body: RejectAccessRequestDto, @Request() req) {
-    return this.adminService.reject(id, body, req.headers.user_details, req.ip);
+    return this.adminService.reject(id, body, req.headers.user_details, clientIp(req));
+  }
+}
+
+@UseGuards(UserAuthGuard, AdminGuard)
+@Controller('admin/password-resets')
+export class AdminPasswordResetsController {
+  constructor(private readonly resets: AdminPasswordResetsService) {}
+
+  //desc "Forgot password" requests by status, newest first, with a count per status
+  //route GET /admin/password-resets?status=&search=&page=&limit=
+  //access Admin
+  @Get()
+  list(@Query() query: ListPasswordResetsDto) {
+    return this.resets.list(query);
+  }
+
+  //desc Set a temporary password for the person who asked (shown once)
+  //route POST /admin/password-resets/:id/temp-password
+  //access Super admin
+  @AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
+  @Post(':id/temp-password')
+  @HttpCode(200)
+  setTempPassword(@Param('id') id: string, @Request() req) {
+    return this.resets.setTempPassword(id, req.headers.user_details, clientIp(req));
+  }
+
+  //desc Dismiss without changing the password
+  //route POST /admin/password-resets/:id/dismiss
+  //access Super admin
+  @AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
+  @Post(':id/dismiss')
+  @HttpCode(200)
+  dismiss(@Param('id') id: string, @Request() req) {
+    return this.resets.dismiss(id, req.headers.user_details, clientIp(req));
   }
 }
 
@@ -117,16 +156,17 @@ export class AdminUsersController {
   @Post(':id/sign-out')
   @HttpCode(200)
   signOut(@Param('id') id: string, @Request() req) {
-    return this.users.signOutEverywhere(id, req.headers.user_details, req.ip);
+    return this.users.signOutEverywhere(id, req.headers.user_details, clientIp(req));
   }
 
   //desc New temporary password (shown once; must be changed at the next sign-in)
   //route POST /admin/users/:id/temp-password
-  //access Admin
+  //access Super admin
+  @AdminRoles(ADMIN_ROLE.SUPER_ADMIN)
   @Post(':id/temp-password')
   @HttpCode(200)
   tempPassword(@Param('id') id: string, @Request() req) {
-    return this.users.issueTempPassword(id, req.headers.user_details, req.ip);
+    return this.users.issueTempPassword(id, req.headers.user_details, clientIp(req));
   }
 
   //desc Block: signed out at once and cannot sign in
@@ -136,7 +176,7 @@ export class AdminUsersController {
   @Post(':id/block')
   @HttpCode(200)
   block(@Param('id') id: string, @Request() req) {
-    return this.users.block(id, req.headers.user_details, req.ip);
+    return this.users.block(id, req.headers.user_details, clientIp(req));
   }
 
   //desc Unblock
@@ -146,7 +186,7 @@ export class AdminUsersController {
   @Post(':id/unblock')
   @HttpCode(200)
   unblock(@Param('id') id: string, @Request() req) {
-    return this.users.unblock(id, req.headers.user_details, req.ip);
+    return this.users.unblock(id, req.headers.user_details, clientIp(req));
   }
 }
 
@@ -191,7 +231,7 @@ export class AdminAdminsController {
   //access Super admin
   @Post()
   add(@Body() body: AddAdminDto, @Request() req) {
-    return this.admins.add(body, req.headers.user_details, req.ip);
+    return this.admins.add(body, req.headers.user_details, clientIp(req));
   }
 
   //desc Change an admin's role (never your own; one super admin must remain)
@@ -199,7 +239,7 @@ export class AdminAdminsController {
   //access Super admin
   @Put(':id/role')
   changeRole(@Param('id') id: string, @Body() body: ChangeRoleDto, @Request() req) {
-    return this.admins.changeRole(id, body.role, req.headers.user_details, req.ip);
+    return this.admins.changeRole(id, body.role, req.headers.user_details, clientIp(req));
   }
 
   //desc Remove admin rights (the account stays as a family account)
@@ -207,7 +247,7 @@ export class AdminAdminsController {
   //access Super admin
   @Delete(':id')
   remove(@Param('id') id: string, @Request() req) {
-    return this.admins.remove(id, req.headers.user_details, req.ip);
+    return this.admins.remove(id, req.headers.user_details, clientIp(req));
   }
 }
 

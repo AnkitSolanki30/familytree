@@ -16,7 +16,7 @@ interface Summary {
   treesInBin: number;
   people: number;
   signupsPerDay: Array<{ day: string; count: number }>;
-  attention: { pendingRequests: number; expiredTempPasswords: number; blockedUsers: number };
+  attention: { pendingRequests: number; pendingPasswordResets: number; expiredTempPasswords: number; blockedUsers: number };
 }
 
 const dayLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -89,6 +89,10 @@ const Dashboard = () => {
             <h2 id="attention_title" className="h6 fw-bold m-0 mb-1">Needs your attention</h2>
             <Link to={ACCESS_REQUESTS} className="attention_link">
               Access requests waiting <StatusPill text={String(data?.attention.pendingRequests ?? 0)} kind={data?.attention.pendingRequests ? "amber" : "grey"} />
+            </Link>
+            <Link to={`${ACCESS_REQUESTS}?view=resets`} className="attention_link">
+              Password resets waiting{" "}
+              <StatusPill text={String(data?.attention.pendingPasswordResets ?? 0)} kind={data?.attention.pendingPasswordResets ? "amber" : "grey"} />
             </Link>
             <Link to={`${USERS}?filter=mustChangePassword`} className="attention_link">
               Temporary passwords expired <StatusPill text={String(data?.attention.expiredTempPasswords ?? 0)} kind={data?.attention.expiredTempPasswords ? "red" : "grey"} />

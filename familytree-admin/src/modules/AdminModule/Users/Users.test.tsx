@@ -44,10 +44,11 @@ describe("Users", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
   });
 
-  it("support admins can sign out and issue passwords, but not block", async () => {
+  it("support admins can sign people out, but not set temporary passwords or block", async () => {
     mockGet();
     renderPage(supportAdmin);
     expect(await screen.findByRole("button", { name: "Sign Arjun Sharma out everywhere" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /New temporary password/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Block Arjun Sharma" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Unblock Kavya Singh" })).not.toBeInTheDocument();
   });

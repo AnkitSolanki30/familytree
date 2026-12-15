@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { AttemptLimitGuard } from '../../shared/attemptLimit/attemptLimit.guard';
 import { UserAuthGuard } from '../../shared/guards/auth.guard';
 import { AllowDuringPasswordChange } from '../../shared/guards/passwordChange.decorator';
 import { AuthService } from './auth.service';
@@ -39,6 +40,7 @@ export class AuthController {
   //desc Ask for an account (name, email, mobile). An admin approves it and shares a temporary password.
   //route POST /auth/access-request
   //access Public
+  @UseGuards(AttemptLimitGuard)
   @Post('access-request')
   requestAccess(@Body() body: AccessRequestDto) {
     return this.authService.requestAccess(body);
@@ -64,15 +66,27 @@ export class AuthController {
   //desc Sign in with email and password
   //route POST /auth/login
   //access Public
+  @UseGuards(AttemptLimitGuard)
   @Post('login')
   @HttpCode(200)
   login(@Body() body: LoginDto) {
     return this.authService.login(body);
   }
 
-  //desc Email a password reset link (always answers the same)
+  //desc Forgot password: ask a super admin for a temporary password (always answers the same)
+  //route POST /auth/password-help
+  //access Public
+  @UseGuards(AttemptLimitGuard)
+  @Post('password-help')
+  @HttpCode(200)
+  passwordHelp(@Body() body: EmailOnlyDto) {
+    return this.authService.requestPasswordHelp(body.email);
+  }
+
+  //desc Email a password reset link (always answers the same). Not used by the app for now; kept for later.
   //route POST /auth/forgot-password
   //access Public
+  @UseGuards(AttemptLimitGuard)
   @Post('forgot-password')
   @HttpCode(200)
   forgotPassword(@Body() body: EmailOnlyDto) {
@@ -91,6 +105,7 @@ export class AuthController {
   //desc Sign in or sign up with a Google ID token
   //route POST /auth/google
   //access Public
+  @UseGuards(AttemptLimitGuard)
   @Post('google')
   @HttpCode(200)
   google(@Body() body: GoogleDto) {

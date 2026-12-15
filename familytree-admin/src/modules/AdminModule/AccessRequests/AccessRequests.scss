@@ -10,3 +10,44 @@
     border-color: $ft-red-line;
   }
 }
+
+.requests_switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  width: fit-content;
+  border: 1px solid $ft-line;
+  border-radius: 10px;
+  background: $ft-surface;
+
+  .switch_link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 7px;
+    color: $ft-ink-2;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: $ft-ink;
+    }
+
+    &[aria-current="page"] {
+      background: $ft-green;
+      color: #fff;
+    }
+  }
+
+  .switch_count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: $ft-amber-bg;
+    color: $ft-amber-ink;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+}

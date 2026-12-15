@@ -13,7 +13,7 @@ import {
   sendTooManyRequests,
   sendUnauthorized,
 } from '../../shared/utils/response';
-import UserModel, { IUser, USER_STATUS } from '../user/model/user.model';
+import UserModel, { IUser, USER_STATUS, USER_TYPE } from '../user/model/user.model';
 import { publicUser } from '../user/user.service';
 import {
   checkPassword,
@@ -27,6 +27,7 @@ import {
 import AccessRequestModel, { ACCESS_REQUEST_STATUS } from './model/accessRequest.model';
 import AuthTokenModel, { AUTH_TOKEN_TYPE } from './model/authToken.model';
 import OtpModel from './model/otp.model';
+import PasswordResetRequestModel, { PASSWORD_RESET_STATUS } from './model/passwordResetRequest.model';
 import { GoogleVerifier } from './google.verifier';
 
 const OTP = { ttlMs: 5 * 60 * 1000, resendMs: 30 * 1000, maxPerHour: 5, maxAttempts: 5, lockMs: 15 * 60 * 1000 };
@@ -287,6 +288,35 @@ export class AuthService {
     };
   }
 
+  /**
+   * "Forgot password": queues a request for a super admin, who sets a temporary password.
+   * Always the same answer, so nobody can find out which emails have accounts. Only active
+   * family accounts get a request (blocked and deleted accounts, and admins, are left out).
+   */
+  async requestPasswordHelp(email: string) {
+    const user: any = await UserModel.findOne({ email: email.toLowerCase() }).select('_id email status userType').lean();
+    const eligible =
+      user &&
+      user.userType === USER_TYPE.USER &&
+      user.status !== USER_STATUS.BLOCKED &&
+      user.status !== USER_STATUS.DELETED;
+    if (eligible) {
+      try {
+        // Asking again while a request is waiting changes nothing.
+        await PasswordResetRequestModel.updateOne(
+          { user: user._id, status: PASSWORD_RESET_STATUS.PENDING },
+          { $setOnInsert: { user: user._id, email: user.email } },
+          { upsert: true },
+        );
+      } catch (error: any) {
+        // Two at the same moment: the unique index already kept one.
+        if (error?.code !== 11000) throw error;
+      }
+    }
+    return { data: {}, msg: messages.auth.password_help_sent };
+  }
+
+  /** Emailed reset link. Not offered in the app for now (admins set temporary passwords), kept for later. */
   async forgotPassword(email: string) {
     const user: any = await UserModel.findOne({ email: email.toLowerCase() }).lean();
     const data: Record<string, any> = {};
