@@ -71,7 +71,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://familytree-api.onrender.com/api/*
+        destination: https://familytree-api-hsr0.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
