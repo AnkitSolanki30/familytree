@@ -2,6 +2,8 @@ import mongoose, { Schema } from 'mongoose';
 
 export const USER_STATUS = { ACTIVE: 'active', BLOCKED: 'blocked', PENDING_DELETION: 'pendingDeletion', DELETED: 'deleted' } as const;
 export const USER_TYPE = { USER: 'USER', ADMIN: 'ADMIN' } as const;
+/** Roles inside the admin app (only for userType ADMIN). */
+export const ADMIN_ROLE = { SUPER_ADMIN: 'super_admin', SUPPORT: 'support' } as const;
 export const LANGUAGES = ['en', 'hi'];
 export const DATE_FORMATS = ['DD MMM YYYY', 'DD-MM-YYYY', 'MMM D, YYYY'];
 
@@ -30,6 +32,10 @@ const userSchema = new Schema(
     deletionRequestedAt: { type: Date },
     lastLoginAt: { type: Date },
     userType: { type: String, enum: Object.values(USER_TYPE), default: USER_TYPE.USER },
+    adminRole: { type: String, enum: [...Object.values(ADMIN_ROLE), null], default: null },
+    // Set when an admin creates the account with a temporary password: the user must choose their own first.
+    mustChangePassword: { type: Boolean, default: false },
+    tempPasswordExpiresAt: { type: Date },
     consents: [{ document: String, version: String, acceptedAt: Date, _id: false }],
   },
   { timestamps: true },
@@ -61,6 +67,9 @@ export interface IUser {
   deletionRequestedAt?: Date;
   lastLoginAt?: Date;
   userType: string;
+  adminRole?: string | null;
+  mustChangePassword?: boolean;
+  tempPasswordExpiresAt?: Date;
   createdAt: Date;
 }
 

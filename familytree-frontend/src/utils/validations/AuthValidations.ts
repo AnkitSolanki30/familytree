@@ -27,10 +27,24 @@ export const LoginValidations: ValidationSet = {
   password: [Required("Password is required")],
 };
 
-export const SignupValidations: ValidationSet = {
+export const RequestLoginValidations: ValidationSet = {
   ...NameValidations,
   email: [Required("Email is required"), Pattern(EMAIL_PATTERN, "Enter a valid email")],
-  password: [Required("Password is required"), Pattern(PASSWORD_PATTERN, PASSWORD_HINT), MaxLength(128)],
+  ...PhoneValidations,
+};
+
+export const ChangePasswordValidations: ValidationSet = {
+  currentPassword: [Required("Current password is required")],
+  newPassword: [
+    Required("New password is required"),
+    Pattern(PASSWORD_PATTERN, PASSWORD_HINT),
+    MaxLength(128),
+    Custom((value, data) => value !== data?.currentPassword, "The new password must be different from the current one"),
+  ],
+  confirmPassword: [
+    Required("Please type the new password again"),
+    Custom((value, data) => value === data?.newPassword, "The new passwords do not match"),
+  ],
 };
 
 export const EmailValidations: ValidationSet = {

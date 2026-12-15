@@ -1,11 +1,12 @@
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { GoogleVerifier } from '../src/modules/user/google.verifier';
-import AuthTokenModel from '../src/modules/user/model/authToken.model';
-import OtpModel from '../src/modules/user/model/otp.model';
+import { GoogleVerifier } from '../src/modules/auth/google.verifier';
+import AuthTokenModel from '../src/modules/auth/model/authToken.model';
+import OtpModel from '../src/modules/auth/model/otp.model';
+import AccessRequestModel from '../src/modules/auth/model/accessRequest.model';
 import UserModel from '../src/modules/user/model/user.model';
 import config from '../src/config/config';
-import { allowOtpResend, api, nextPhone, signUp } from './helpers';
+import { allowOtpResend, api, approvedUser, createAdmin, createEmailUser, nextPhone, requestAccess, signUp } from './helpers';
 import { clearDatabase, startTestApp, stopTestApp } from './testApp';
 
 describe('Authentication (API)', () => {
@@ -22,27 +23,19 @@ describe('Authentication (API)', () => {
   });
 
   describe('mobile OTP', () => {
-    it('signs up a new user: code → needs name → account created', async () => {
+    it('sends a code, but an unknown number cannot create an account', async () => {
       const phone = nextPhone();
       const sent = await api(app).post('/api/auth/otp/request').send({ phone }).expect(200);
       expect(sent.body.msg).toMatch(/6-digit code/);
       expect(sent.body.data).toMatchObject({ phone: `+91${phone}`, expiresIn: 300, resendIn: 30 });
       expect(sent.body.data.devCode).toMatch(/^\d{6}$/);
 
-      const needName = await api(app)
+      const refused = await api(app)
         .post('/api/auth/otp/verify')
-        .send({ phone, otp: sent.body.data.devCode })
-        .expect(200);
-      expect(needName.body.data).toEqual({ needsName: true });
-
-      const done = await api(app)
-        .post('/api/auth/otp/verify')
-        .send({ phone, otp: sent.body.data.devCode, name: '  Arjun   Sharma ' })
-        .expect(200);
-      expect(done.body.data.isNewUser).toBe(true);
-      expect(done.body.data.user).toMatchObject({ name: 'Arjun Sharma', phone: `+91${phone}` });
-      expect(done.body.data.user.passwordHash).toBeUndefined();
-      expect(done.body.data.token).toBeTruthy();
+        .send({ phone, otp: sent.body.data.devCode, name: 'Arjun Sharma' })
+        .expect(403);
+      expect(refused.body.message).toMatch(/request login/);
+      expect(await UserModel.countDocuments({ phone: `+91${phone}` })).toBe(0);
     });
 
     it('signs in an existing user and the code works only once', async () => {
@@ -132,60 +125,41 @@ describe('Authentication (API)', () => {
   });
 
   describe('email + password', () => {
-    const register = (email = 'arjun@example.com', password = 'Family2026') =>
-      api(app).post('/api/auth/register').send({ name: 'Arjun', email, password });
+    const login = (email: string, password = 'Family2026') => api(app).post('/api/auth/login').send({ email, password });
 
-    it('register → verify link → signed in; then login works', async () => {
-      const reg = await register().expect(201);
-      expect(reg.body.msg).toMatch(/check your email/);
-      expect(reg.body.data.devToken).toMatch(/^[a-f0-9]{64}$/);
+    it('the old self sign-up route is gone', async () => {
+      await api(app).post('/api/auth/register').send({ name: 'A', email: 'a@b.co', password: 'Family2026' }).expect(404);
+    });
 
-      await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Family2026' }).expect(406);
+    it('an unverified account must verify first; the link signs in once; then login works', async () => {
+      await createEmailUser('arjun@example.com', 'Family2026', { emailVerified: false });
+      await login('arjun@example.com').expect(406);
+      const resent = await api(app).post('/api/auth/resend-verification').send({ email: 'arjun@example.com' }).expect(200);
+      const token = resent.body.data.devToken;
+      expect(token).toMatch(/^[a-f0-9]{64}$/);
 
-      const verified = await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(200);
+      const verified = await api(app).get(`/api/auth/verify-email?token=${token}`).expect(200);
       expect(verified.body.data.user.emailVerified).toBe(true);
-      expect(verified.body.data.token).toBeTruthy();
-      await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(400);
+      await api(app).get(`/api/auth/verify-email?token=${token}`).expect(400);
 
-      const login = await api(app)
-        .post('/api/auth/login')
-        .send({ email: 'ARJUN@example.com', password: 'Family2026' })
-        .expect(200);
-      expect(login.body.data.user.email).toBe('arjun@example.com');
+      const ok = await login('ARJUN@example.com').expect(200);
+      expect(ok.body.data.user.email).toBe('arjun@example.com');
+      expect(ok.body.data.user.mustChangePassword).toBe(false);
     });
 
-    it('validates fields and password rules', async () => {
-      expect((await register('not-an-email').expect(400)).body.message).toBe('Enter a valid email');
-      expect((await register('a@b.co', 'short1').expect(400)).body.message).toMatch(/at least 8 characters/);
-      expect((await register('a@b.co', 'Password123').expect(400)).body.message).toMatch(/too common/);
-      await api(app).post('/api/auth/register').send({ email: 'a@b.co', password: 'Family2026' }).expect(400);
-      await api(app)
-        .post('/api/auth/register')
-        .send({ name: 'A', email: 'a@b.co', password: 'Family2026', isAdmin: true })
-        .expect(400);
-    });
-
-    it('verified email cannot register again; unverified sign-up is replaced', async () => {
-      const first = await register().expect(201);
-      const second = await register('arjun@example.com', 'Another2026').expect(201);
-      // the first link is no longer valid
-      await api(app).get(`/api/auth/verify-email?token=${first.body.data.devToken}`).expect(400);
-      await api(app).get(`/api/auth/verify-email?token=${second.body.data.devToken}`).expect(200);
-      const again = await register().expect(409);
-      expect(again.body.message).toMatch(/already exists/);
-      await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Another2026' }).expect(200);
+    it('validates the login fields', async () => {
+      expect((await login('not-an-email').expect(400)).body.message).toBe('Enter a valid email');
+      await api(app).post('/api/auth/login').send({ email: 'a@b.co' }).expect(400);
+      await api(app).post('/api/auth/login').send({ email: 'a@b.co', password: 'x', isAdmin: true }).expect(400);
     });
 
     it('wrong password gives one generic message; 10 failures lock sign-in', async () => {
-      const reg = await register().expect(201);
-      await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(200);
-      const wrong = await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Wrong2026' }).expect(401);
-      const unknown = await api(app).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'Wrong2026' }).expect(401);
+      await createEmailUser('arjun@example.com');
+      const wrong = await login('arjun@example.com', 'Wrong2026').expect(401);
+      const unknown = await login('nobody@example.com', 'Wrong2026').expect(401);
       expect(wrong.body.message).toBe(unknown.body.message);
-      for (let i = 0; i < 9; i += 1) {
-        await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Wrong2026' }).expect(401);
-      }
-      await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Family2026' }).expect(429);
+      for (let i = 0; i < 9; i += 1) await login('arjun@example.com', 'Wrong2026').expect(401);
+      await login('arjun@example.com').expect(429);
     });
 
     it('resend verification and forgot password never reveal whether an account exists', async () => {
@@ -193,15 +167,14 @@ describe('Authentication (API)', () => {
       const b = await api(app).post('/api/auth/forgot-password').send({ email: 'nobody@example.com' }).expect(200);
       expect(a.body.data).toEqual({});
       expect(b.body.data).toEqual({});
-      await register().expect(201);
+      await createEmailUser('arjun@example.com', 'Family2026', { emailVerified: false });
       const c = await api(app).post('/api/auth/resend-verification').send({ email: 'arjun@example.com' }).expect(200);
       expect(c.body.msg).toBe(a.body.msg);
     });
 
     it('reset password: link works once, old sessions end, new password works', async () => {
-      const reg = await register().expect(201);
-      const verified = await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(200);
-      const oldToken = verified.body.data.token;
+      await createEmailUser('arjun@example.com');
+      const oldToken = (await login('arjun@example.com').expect(200)).body.data.token;
       await new Promise((r) => setTimeout(r, 1100));
 
       const forgot = await api(app).post('/api/auth/forgot-password').send({ email: 'arjun@example.com' }).expect(200);
@@ -213,16 +186,123 @@ describe('Authentication (API)', () => {
       await api(app).post('/api/auth/reset-password').send({ token, password: 'NewFamily2028' }).expect(400);
 
       await api(app).get('/api/users/me').set('Authorization', oldToken).expect(401);
-      await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'Family2026' }).expect(401);
-      await api(app).post('/api/auth/login').send({ email: 'arjun@example.com', password: 'NewFamily2027' }).expect(200);
+      await login('arjun@example.com').expect(401);
+      await login('arjun@example.com', 'NewFamily2027').expect(200);
     });
 
     it('expired reset link is refused', async () => {
-      const reg = await register().expect(201);
-      await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(200);
+      await createEmailUser('arjun@example.com');
       const forgot = await api(app).post('/api/auth/forgot-password').send({ email: 'arjun@example.com' }).expect(200);
       await AuthTokenModel.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
       await api(app).post('/api/auth/reset-password').send({ token: forgot.body.data.devToken, password: 'NewFamily2027' }).expect(400);
+    });
+  });
+
+  describe('request login', () => {
+    const send = (body: Record<string, any>) => api(app).post('/api/auth/access-request').send(body);
+    const valid = () => ({ name: '  Priya   Patel ', email: 'Priya@Example.com', phone: nextPhone() });
+
+    it('saves a pending request and creates no account', async () => {
+      const body = valid();
+      const res = await send(body).expect(201);
+      expect(res.body.msg).toMatch(/request has been sent/);
+      expect(res.body.data).toMatchObject({ name: 'Priya Patel', email: 'priya@example.com' });
+      const saved: any = await AccessRequestModel.findById(res.body.data._id).lean();
+      expect(saved).toMatchObject({ status: 'pending', phone: `+91${body.phone}`, email: 'priya@example.com' });
+      expect(await UserModel.countDocuments({ email: 'priya@example.com' })).toBe(0);
+    });
+
+    it('validates name, email, mobile and refuses unknown fields', async () => {
+      expect((await send({ ...valid(), name: 'P' }).expect(400)).body.message).toMatch(/2 to 80/);
+      expect((await send({ ...valid(), email: 'nope' }).expect(400)).body.message).toBe('Enter a valid email');
+      expect((await send({ ...valid(), phone: '12345' }).expect(400)).body.message).toBe('Enter a valid mobile number.');
+      await send({ name: 'Priya', email: 'p@example.com' }).expect(400);
+      await send({ ...valid(), userType: 'ADMIN' }).expect(400);
+    });
+
+    it('one open request per email or mobile; existing accounts are told to sign in', async () => {
+      const first = valid();
+      await send(first).expect(201);
+      expect((await send({ ...valid(), email: first.email }).expect(409)).body.message).toMatch(/already waiting/);
+      expect((await send({ ...valid(), phone: first.phone }).expect(409)).body.message).toMatch(/already waiting/);
+
+      await createEmailUser('taken@example.com');
+      expect((await send({ ...valid(), email: 'taken@example.com' }).expect(409)).body.message).toMatch(/already exists/);
+      const phoneUser = await signUp(app);
+      expect((await send({ ...valid(), phone: phoneUser.phone }).expect(409)).body.message).toMatch(/mobile number already exists/);
+    });
+
+    it('a rejected request can be sent again', async () => {
+      const req = await requestAccess(app, { email: 'again@example.com' });
+      await AccessRequestModel.updateOne({ _id: req.id }, { $set: { status: 'rejected' } });
+      await requestAccess(app, { email: 'again@example.com' });
+      expect(await AccessRequestModel.countDocuments({ email: 'again@example.com' })).toBe(2);
+    });
+  });
+
+  describe('temporary password and first sign-in', () => {
+    const login = (email: string, password: string) => api(app).post('/api/auth/login').send({ email, password });
+    const change = (token: string, body: Record<string, any>) =>
+      api(app).post('/api/auth/change-password').set('Authorization', token).send(body);
+
+    it('must change the temporary password before using anything else', async () => {
+      const admin = await createAdmin(app);
+      const person = await approvedUser(app, admin);
+      const signedIn = await login(person.email, person.tempPassword).expect(200);
+      expect(signedIn.body.data.user.mustChangePassword).toBe(true);
+      const temp = signedIn.body.data.token;
+
+      expect((await api(app).get('/api/users/me').set('Authorization', temp).expect(200)).body.data.user.mustChangePassword).toBe(true);
+      const blocked = await api(app).get('/api/trees').set('Authorization', temp).expect(403);
+      expect(blocked.body).toMatchObject({ error: 'Password Change Required' });
+      expect(blocked.body.message).toMatch(/choose a new password/);
+      await api(app).put('/api/users/me').set('Authorization', temp).send({ name: 'X Y' }).expect(403);
+
+      expect((await change(temp, { currentPassword: person.tempPassword, newPassword: 'Family2026', confirmPassword: 'Family2027' }).expect(400)).body.message).toMatch(/do not match/);
+      expect((await change(temp, { currentPassword: 'Wrong2026', newPassword: 'Family2026', confirmPassword: 'Family2026' }).expect(400)).body.message).toMatch(/current password/);
+      expect((await change(temp, { currentPassword: person.tempPassword, newPassword: 'short', confirmPassword: 'short' }).expect(400)).body.message).toMatch(/at least 8/);
+      expect((await change(temp, { currentPassword: person.tempPassword, newPassword: person.tempPassword, confirmPassword: person.tempPassword }).expect(400)).body.message).toMatch(/different/);
+      await change(temp, { currentPassword: person.tempPassword }).expect(400);
+
+      await new Promise((r) => setTimeout(r, 1100));
+      const done = await change(temp, { currentPassword: person.tempPassword, newPassword: 'Family2026', confirmPassword: 'Family2026' }).expect(200);
+      expect(done.body.msg).toMatch(/password has been changed/);
+      expect(done.body.data.user.mustChangePassword).toBe(false);
+      const fresh = done.body.data.token;
+
+      await api(app).get('/api/trees').set('Authorization', temp).expect(401);
+      await api(app).get('/api/trees').set('Authorization', fresh).expect(200);
+      await login(person.email, person.tempPassword).expect(401);
+      await login(person.email, 'Family2026').expect(200);
+      const stored: any = await UserModel.findById(person.userId).lean();
+      expect(stored.tempPasswordExpiresAt).toBeUndefined();
+    });
+
+    it('an expired temporary password is refused with a clear message', async () => {
+      const admin = await createAdmin(app);
+      const person = await approvedUser(app, admin);
+      await UserModel.updateOne({ _id: person.userId }, { $set: { tempPasswordExpiresAt: new Date(Date.now() - 1000) } });
+      const res = await login(person.email, person.tempPassword).expect(403);
+      expect(res.body.message).toMatch(/temporary password has expired/);
+    });
+
+    it('a reset link also replaces an (expired) temporary password', async () => {
+      const admin = await createAdmin(app);
+      const person = await approvedUser(app, admin);
+      await UserModel.updateOne({ _id: person.userId }, { $set: { tempPasswordExpiresAt: new Date(Date.now() - 1000) } });
+      const forgot = await api(app).post('/api/auth/forgot-password').send({ email: person.email }).expect(200);
+      await api(app).post('/api/auth/reset-password').send({ token: forgot.body.data.devToken, password: 'Family2026' }).expect(200);
+      const res = await login(person.email, 'Family2026').expect(200);
+      expect(res.body.data.user.mustChangePassword).toBe(false);
+      await api(app).get('/api/trees').set('Authorization', res.body.data.token).expect(200);
+    });
+
+    it('change password needs a signed-in user, and works for normal accounts too', async () => {
+      await api(app).post('/api/auth/change-password').send({ currentPassword: 'a', newPassword: 'b', confirmPassword: 'b' }).expect(401);
+      await createEmailUser('kavya@example.com');
+      const token = (await login('kavya@example.com', 'Family2026').expect(200)).body.data.token;
+      await change(token, { currentPassword: 'Family2026', newPassword: 'Kavya2027', confirmPassword: 'Kavya2027' }).expect(200);
+      await login('kavya@example.com', 'Kavya2027').expect(200);
     });
   });
 
@@ -249,8 +329,7 @@ describe('Authentication (API)', () => {
     });
 
     it('refuses an email that already has a password account', async () => {
-      const reg = await api(app).post('/api/auth/register').send({ name: 'Priya', email: 'priya@gmail.com', password: 'Family2026' });
-      await api(app).get(`/api/auth/verify-email?token=${reg.body.data.devToken}`).expect(200);
+      await createEmailUser('priya@gmail.com');
       jest.spyOn(verifier, 'isConfigured').mockReturnValue(true);
       jest.spyOn(verifier, 'verify').mockResolvedValue({ sub: 'g-2', email: 'priya@gmail.com', emailVerified: true, name: 'Priya' });
       await api(app).post('/api/auth/google').send({ idToken: 'x' }).expect(409);

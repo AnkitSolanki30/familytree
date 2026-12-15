@@ -1,0 +1,83 @@
+@import "../../../styles/theme_includes/0_theme_settings";
+
+#access_requests {
+  .search_box {
+    width: 280px;
+    max-width: 100%;
+  }
+
+  .temp_password_banner {
+    background: $ft-green-light;
+    color: $ft-green-dark;
+    border-radius: $ft-radius-lg;
+    padding: 18px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+  }
+
+  .temp_password {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 18px;
+    font-weight: 600;
+    background: $ft-surface;
+    border: 1px solid $ft-line-strong;
+    border-radius: $ft-radius;
+    padding: 8px 14px;
+    color: $ft-ink;
+    letter-spacing: 1px;
+  }
+
+  .status_tabs {
+    display: flex;
+    gap: 4px;
+    background: #e9ece8;
+    border-radius: 10px;
+    padding: 4px;
+    align-self: flex-start;
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 16px;
+      background: transparent;
+      color: $ft-muted;
+      font-weight: 500;
+      font-size: 14px;
+      &[aria-selected="true"] {
+        background: $ft-surface;
+        color: $ft-ink;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .requests_table {
+    background: $ft-surface;
+    border: 1px solid $ft-line;
+    border-radius: $ft-radius-lg;
+    overflow-x: auto;
+    table {
+      min-width: 720px;
+    }
+    th {
+      font-size: 13px;
+      font-weight: 600;
+      color: $ft-muted;
+      padding: 12px 16px;
+      white-space: nowrap;
+    }
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  .reject_button {
+    color: $ft-red-ink;
+    border-color: $ft-red-line;
+  }
+}

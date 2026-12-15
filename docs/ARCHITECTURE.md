@@ -7,8 +7,9 @@ FamilyTree. Where they differ, this file wins; differences are listed in section
 ## 1. System overview
 
 ```
-Browser ──► React SPA (Vite)              familytree-frontend/
-              │  one axios instance; raw JWT in "Authorization"; selected tree in "X-Tree-Id"
+Browser ──► React SPA (Vite)              familytree-frontend/   (family website)
+        └─► React SPA (Vite)              familytree-admin/      (admin console, separate site)
+              │  one axios instance per app; raw JWT in "Authorization"; selected tree in "X-Tree-Id"
               ▼
           NestJS API (prefix /api)        familytree-backend/
               │  UserAuthGuard → TreeAccessGuard → HasAccessGuard('module.action') → Controller → Service
@@ -22,7 +23,9 @@ Browser ──► React SPA (Vite)              familytree-frontend/
 - **Roles are per tree:** `OWNER`, `EDITOR`, `CONTRIBUTOR`, `VIEWER` (see `docs/features/00-roles-permissions.md`).
   Permission strings (`people.create`) live in `familytree-backend/src/fixtures/permissions.ts` and the same
   strings in `familytree-frontend/src/constants/RolesPermission.ts`.
-- **Platform admins** (our staff) are a separate `userType` used only by the admin panel (Phase 2).
+- **Platform admins** (our staff) are `userType: ADMIN` with an `adminRole` (`super_admin`, `support`). They use
+  the separate admin console (`familytree-admin/`, routes under `/api/admin/*`, `AdminGuard`); see
+  `docs/features/24-admin-panel.md`.
 
 ## 2. Tech stack
 
@@ -50,7 +53,7 @@ familytree-frontend/src/
 ├── base/                    # ALL reusable building blocks (Standard*, Models/, Loader/, Notifications/, Layout/)
 ├── constants/               # RouteUrls.ts, RolesPermission.ts, Strings.ts (env)
 ├── modules/
-│   ├── auth/                # Login, Signup, ForgotPassword, ResetPassword, VerifyEmail
+│   ├── AuthModule/          # Login, Signup (request login), ChangePassword, ForgotPassword, ResetPassword, VerifyEmail
 │   ├── Routes/UserRoutes/   # signed-in route list
 │   └── UserModule/<Feature>/  # <Feature>Board.tsx, <Feature>Form.tsx, <Feature>.scss, *.test.tsx
 ├── redux/
@@ -93,11 +96,11 @@ familytree-frontend/src/
 familytree-backend/src/
 ├── instrument.ts main.ts app.ts app.module.ts health.controller.ts
 ├── config/config.ts                 # all env reads
-├── boot/                            # run in order, awaited, before listen (00_checkEnv, 01_initDb, 02_syncIndexes)
+├── boot/                            # run in order, awaited, before listen (00_checkEnv, 01_initDb, 02_syncIndexes, 03_seedSuperAdmin)
 ├── fixtures/permissions.ts          # tree roles → permission strings
 ├── shared/
 │   ├── shared.module.ts             # JwtModule + guards (global)
-│   ├── guards/                      # auth.guard.ts, treeAccess.guard.ts, hasAccess.guard.ts
+│   ├── guards/                      # auth.guard.ts (+ first-login lock), passwordChange.decorator.ts, treeAccess.guard.ts, hasAccess.guard.ts
 │   ├── filters/allExceptions.filter.ts
 │   └── utils/                       # response.ts, messages.ts, common.ts (+ .spec.ts)
 ├── modules/<feature>/               # <feature>.module|controller|service.ts, dto/, model/, <feature>.helpers.ts (+ .spec.ts)

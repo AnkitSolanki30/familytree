@@ -31,7 +31,7 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: CORS_ORIGINS # the website address, e.g. https://familytree-web.onrender.com
+      - key: CORS_ORIGINS # website and admin addresses, comma-separated, e.g. https://familytree-web.onrender.com,https://familytree-admin.onrender.com
         sync: false
       - key: WEB_APP_URL # same website address (used in email links)
         sync: false
@@ -48,6 +48,12 @@ services:
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: SENTRY_DSN
+        sync: false
+      # First super admin for the admin console. Created at start-up if no account has this email.
+      # The password is only used for that first creation; change it later by signing in.
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD
         sync: false
 
   # ── Website (React, built once into static files) ────────────────────
@@ -98,5 +104,56 @@ services:
         value: production
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false
+      - key: VITE_REACT_SENTRY_DSN
+        sync: false
+
+  # ── Admin console (React, built once into static files) ─────────────
+  - type: web
+    name: familytree-admin
+    runtime: static
+    rootDir: familytree-admin
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - familytree-admin/**
+      ignoredPaths:
+        - familytree-admin/**/*.test.ts
+        - familytree-admin/**/*.test.tsx
+        - familytree-admin/test/**
+        - familytree-admin/**/*.md
+    # Same API as the website. If the API address changes, change it here too.
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://familytree-api-hsr0.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: same-origin
+      # Keep the admin console out of search engines.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_REACT_APP_BASE_URL # /api = forwarded to the backend by the rewrite above
+        value: /api
+      - key: VITE_BASE_ENVIRONMENT
+        value: production
       - key: VITE_REACT_SENTRY_DSN
         sync: false

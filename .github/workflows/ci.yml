@@ -59,9 +59,27 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  admin:
+    name: Admin (type check, component tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: familytree-admin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: familytree-admin/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
   browser:
     name: Browser tests (Playwright)
-    needs: [backend, frontend]
+    needs: [backend, frontend, admin]
     runs-on: ubuntu-latest
     services:
       mongo:
@@ -81,9 +99,11 @@ jobs:
             package-lock.json
             familytree-backend/package-lock.json
             familytree-frontend/package-lock.json
+            familytree-admin/package-lock.json
       - run: npm ci
       - run: npm ci --prefix familytree-backend
       - run: npm ci --prefix familytree-frontend
+      - run: npm ci --prefix familytree-admin
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       # On failure, download "playwright-report" from the run's Summary page to see screenshots and traces.

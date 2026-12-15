@@ -5,7 +5,7 @@ dotenv.config();
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT, 10) || 4000,
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5175').split(',').map((o) => o.trim()),
+  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5175,http://localhost:5176').split(',').map((o) => o.trim()),
   webAppUrl: process.env.WEB_APP_URL || 'http://localhost:5175',
   mongo: {
     url: process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/familytree',
@@ -27,6 +27,12 @@ const config = {
     sendgridFrom: process.env.SENDGRID_MAIL || 'no-reply@example.com',
   },
   googleClientId: process.env.GOOGLE_CLIENT_ID,
+  // The first super admin, created at start-up when no account has this email yet.
+  superAdmin: {
+    email: (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase(),
+    password: process.env.SUPER_ADMIN_PASSWORD || '',
+    name: (process.env.SUPER_ADMIN_NAME || 'Super admin').trim(),
+  },
   exposeDevCodes: process.env.EXPOSE_DEV_CODES === 'true',
   limits: {
     freePeoplePerTree: 250,

@@ -5,7 +5,11 @@
 | 0 (core), 3 (P2 items) | MVP | Sign in / Sign up | 1. AUTH |
 
 ## Summary
-Users sign up and sign in with a mobile OTP, Google, or email + password. Invite links bring relatives
+New people **request login** (name, email, mobile). A super admin approves the request in the separate admin
+console (`familytree-admin`, see 24 Admin panel), which creates the account with a **temporary password** the
+admin shares. At first sign-in the person must choose their own password. After that they sign in with email +
+password, or with Google (which creates the account directly). Mobile-code sign-in still exists in the API for
+existing accounts but is hidden in the website until an SMS provider is set up. Invite links bring relatives
 straight into a tree (invite acceptance itself ships with Members & invites in Phase 2).
 
 ## Requirements
@@ -13,7 +17,7 @@ straight into a tree (invite acceptance itself ships with Members & invites in P
 | --- | --- | --- | --- |
 | AUTH-01 | Mobile number + 6-digit OTP (SMS; WhatsApp fallback later) | MVP | 0 (console SMS until provider chosen) |
 | AUTH-02 | Sign in with Google | MVP | 0 (active when `GOOGLE_CLIENT_ID` set) |
-| AUTH-03 | Email + password sign-up with email verification link | MVP | 0 |
+| AUTH-03 | ~~Email + password self sign-up~~ replaced by AUTH-12 (verification link kept for older accounts) | MVP | 0 |
 | AUTH-04 | Forgot password: emailed link, 30 min, single use | MVP | 0 |
 | AUTH-05 | "Keep me signed in" 30 days, else session ends with the browser (token 1 day) | MVP | 0 |
 | AUTH-06 | Invite link: show tree + inviter → sign in/up → join with role | MVP | 2 |
@@ -22,15 +26,19 @@ straight into a tree (invite acceptance itself ships with Members & invites in P
 | AUTH-09 | Active sessions, sign out everywhere | P2 | 3 |
 | AUTH-10 | Delete account (30-day grace) — rules in 20 Privacy | MVP | 0 (API), 2 (UI) |
 | AUTH-11 | Language picker on sign-in page | MVP | 0 (picker), 2 (Hindi strings) |
+| AUTH-12 | Request login: name, email, mobile → pending request; one open request per email/mobile | MVP | 1 |
+| AUTH-13 | Temporary password (7 days) from the admin; first sign-in must change it (current, new, confirm) | MVP | 1 |
+| AUTH-14 | Mobile-code sign-in only for existing accounts (no new accounts through it) | MVP | 1 |
 
 ## API (all under `/api`)
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | POST | /auth/otp/request | Public | `{ phone, countryCode? }` → sends OTP. Dev/test: `devCode` in data when `EXPOSE_DEV_CODES` |
-| POST | /auth/otp/verify | Public | `{ phone, otp, name?, keepSignedIn? }` → `{ token, user, isNewUser }` (name required when new) |
-| POST | /auth/register | Public | `{ name, email, password }` → sends verification email (no token yet) |
+| POST | /auth/otp/verify | Public | `{ phone, otp, keepSignedIn? }` → `{ token, user }`; unknown number → 403 "request login first" |
+| POST | /auth/access-request | Public | `{ name, email, phone, countryCode? }` → 201 pending request; account/request exists → 409 |
+| POST | /auth/change-password | Private* | `{ currentPassword, newPassword, confirmPassword, keepSignedIn? }` → `{ token, user }` (new token; older ones end) |
 | GET | /auth/verify-email?token= | Public | marks email verified → `{ token, user }` |
-| POST | /auth/login | Public | `{ email, password, keepSignedIn? }` → `{ token, user }`; unverified → 406 with resend hint |
+| POST | /auth/login | Public | `{ email, password, keepSignedIn? }` → `{ token, user }` (`user.mustChangePassword`); unverified → 406; expired temporary password → 403 |
 | POST | /auth/resend-verification | Public | `{ email }` (always 200, no account disclosure) |
 | POST | /auth/forgot-password | Public | `{ email }` (always 200) |
 | POST | /auth/reset-password | Public | `{ token, password }` |
@@ -40,18 +48,29 @@ straight into a tree (invite acceptance itself ships with Members & invites in P
 | DELETE | /users/me | Private | `{ confirm: "DELETE" }` → schedules deletion (see 20 Privacy) |
 | POST | /auth/logout | Private | bumps nothing server-side in Phase 0 (stateless); client clears cookie |
 
+\* While `mustChangePassword` is true, only `GET /users/me` and `POST /auth/change-password` work; every other
+private route answers 403 with `error: "Password Change Required"` (routes opt in with `@AllowDuringPasswordChange()`).
+`POST /auth/register` was removed.
+
 ## Data
 - `users`: `name`, `phone` (E.164, unique sparse), `email` (lower-case, unique sparse), `emailVerified`,
   `passwordHash`, `googleId` (unique sparse), `authProviders[]`, `language` (en|hi), `timeZone`
   (default Asia/Kolkata), `dateFormat`, `onboarding { step, treeId, completed }`, `passwordChangedAt`,
-  `status` (active|blocked|pendingDeletion), `deletionRequestedAt`, `lastLoginAt`, `userType` (USER|ADMIN), timestamps.
+  `status` (active|blocked|pendingDeletion), `deletionRequestedAt`, `lastLoginAt`, `userType` (USER|ADMIN),
+  `adminRole` (super_admin|support, admins only), `mustChangePassword`, `tempPasswordExpiresAt`, timestamps.
+- `accessRequests`: `name`, `email`, `phone` (E.164), `status` (pending|approved|rejected), `reviewedBy`,
+  `reviewedAt`, `rejectReason`, `user` (the account made on approval), timestamps. Unique email and phone among pending.
 - `otps`: `phone`, `codeHash`, `expiresAt` (5 min, TTL index), `attempts`, `lockedUntil`, `sentAt[]` (rate limit).
 - `authTokens`: `user`, `type` (verifyEmail|resetPassword), `tokenHash`, `expiresAt` (TTL), `usedAt`.
 
 ## Frontend
-- `modules/auth/Login.tsx` (tabs: Mobile OTP / Email; Google button), `Signup.tsx`, `ForgotPassword.tsx`,
-  `ResetPassword.tsx`, `VerifyEmail.tsx`; `redux/UserModule/Auth/*`; `utils/validations/AuthValidations.ts`.
+- `modules/AuthModule/Login.tsx` (email + password, Google button, "Request login" link), `Signup.tsx` (request
+  login → "Request sent"), `ChangePassword.tsx` (first sign-in), `ForgotPassword.tsx`, `ResetPassword.tsx`,
+  `VerifyEmail.tsx`; `redux/UserModule/Auth/*`; `utils/validations/AuthValidations.ts`.
+- Backend: `modules/auth` (controller, service, Google verifier, OTP/token/access-request models); accounts stay in `modules/user`.
 - Token saved in `ACCESS_TOKEN` cookie (30 days or session cookie). Token watcher + cross-tab logout in `routes.tsx`.
+- `PASSWORD_CHANGE` cookie marks "must choose a password"; `RequireAuth` sends the user to `/auth/change-password`,
+  and the API helper does the same on a `Password Change Required` 403 (e.g. signed in on another device).
 - After sign-in: onboarding not completed → `/app/onboarding`; else last-used tree → `/app/home`.
 
 ## Business rules
@@ -65,18 +84,27 @@ straight into a tree (invite acceptance itself ships with Members & invites in P
 8. Google sign-in with an email that already has a password account: link after password confirmation (Phase 3, AUTH-07); Phase 0 rejects with a clear message.
 9. Blocked or pending-deletion users cannot sign in (pending deletion: sign-in cancels deletion — confirm in Phase 2).
 10. Never log OTPs or tokens except through the console provider in development.
+11. Request login: name 2–80, valid email, valid mobile; refused when an account or an open request already
+    uses the email or mobile. A rejected request can be sent again.
+12. Temporary password: 12 easy-to-read characters (`Kx7m-42Pq-Ra9v`), stored only as a hash, shown to the
+    admin once, valid 7 days. The approved account counts as email-verified.
+13. Changing the password needs the current one, a new one that follows rule 3 and differs from the current one,
+    and a matching confirmation. It ends every older session and returns a new token.
 
 ## Test cases
 **Unit:** phone normalisation; password rule; OTP generate/hash/compare; token expiry helpers.
-**API:** OTP request→verify happy path (new + existing user); wrong OTP ×5 → lock (429 with minutes); expired
-OTP; resend < 30 s → 429; 6th send in an hour → 429; register → verify → login; login before verify → 406;
+**API:** request login (saved, validated, duplicates 409, rejected can retry); approve → first sign-in →
+only `/users/me` and change-password work → change rules → new token, old token 401; expired temporary
+password 403; register route 404; OTP for an unknown number 403; OTP request→verify happy path (existing user); wrong OTP ×5 → lock (429 with minutes); expired
+OTP; resend < 30 s → 429; 6th send in an hour → 429; unverified older account → 406 → verify link → login;
 wrong password → 401 generic message; forgot/reset happy path; reused/expired reset token → 400; old JWT
 rejected after reset; Google with mocked verifier; `/users/me` without token → 401; invalid token → 401;
 validation 400s for each field.
-**Component:** Login tab switching; field errors; OTP step shows countdown and resend; success stores cookie
-and navigates; Signup password rule messages.
-**Browser:** sign up by phone OTP → onboarding; sign up by email → verify link → sign in; wrong OTP shows
-error; sign out and back in; 5 wrong OTPs lock message.
+**Component:** Login shows only email + password; field errors; temporary password → change-password page;
+Request login validation and "Request sent"; Choose password rules, new session, sign out; route guards.
+**Browser:** request login on the website → approve in the admin console → first sign-in → choose password →
+onboarding → temporary password no longer works; family member refused by the admin console; forgot password;
+cross-tab sign out.
 
 ## Status
 - [x] Backend · [x] API tests · [x] Frontend · [x] Component tests · [x] Browser tests · [x] Phase 0 done — AUTH-06 (invites) in Phase 2; AUTH-07..09 in Phase 3

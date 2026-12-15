@@ -9,10 +9,18 @@ export interface IVerifyOtp extends IRequestOtp {
   keepSignedIn?: boolean;
 }
 
-export interface IRegister {
+export interface IAccessRequest {
   name: string;
   email: string;
-  password: string;
+  phone: string;
+  countryCode?: string;
+}
+
+export interface IChangePassword {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  keepSignedIn?: boolean;
 }
 
 export interface ILogin {

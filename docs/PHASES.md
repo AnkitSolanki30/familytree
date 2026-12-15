@@ -60,6 +60,17 @@ events), `treeGraph` (graph + relationship labels + `/tree-view`), `dashboard`. 
 tree (pan/zoom, 3 views, side panel, "not linked" tray), People list + bin, add/edit form, profile, Home dashboard,
 Ctrl+K search, family friends (PER-16), sibling order (PER-17), linking a parent links their spouse too, "I don't remember the name" (PER-18), editable setup wizard (Back updates saved people). Not in Phase 1 by design: Step/Foster/Guardian links, duplicate warning, profile photo, print.
 
+### Phase 1 follow-up – Request login and admin console (Part A) ✅ Done
+
+| Feature | Done |
+| --- | --- |
+| [01 Authentication](features/01-authentication.md) | AUTH-12..14: request login, temporary password + forced change, mobile code for existing accounts only; `modules/auth` split out of `modules/user`; website `modules/AuthModule` |
+| [24 Admin panel](features/24-admin-panel.md) | Part A: separate `familytree-admin` app, admin sign-in, access requests (approve/reject), Super admin + Support roles, audit log, super admin from settings |
+
+**Result:** backend 118 unit + 140 API tests, website 138 component tests, admin 13 component tests, 26 browser
+tests, all passing; all three production builds pass. **Next (Part B):** admin dashboard, users, trees, admins and
+audit log pages.
+
 ## Phase 2 – Collaboration & memories (MVP launch)
 
 | Order | Feature doc | Scope |

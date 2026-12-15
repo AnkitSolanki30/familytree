@@ -1,8 +1,10 @@
 import { INestApplication } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { TREE_ROLES } from '../src/fixtures/permissions';
 import MembershipModel from '../src/modules/trees/model/membership.model';
-import OtpModel from '../src/modules/user/model/otp.model';
+import OtpModel from '../src/modules/auth/model/otp.model';
+import UserModel, { ADMIN_ROLE, USER_TYPE } from '../src/modules/user/model/user.model';
 
 let phoneCounter = 0;
 
@@ -26,15 +28,77 @@ export interface TestUser {
   name: string;
 }
 
-/** Signs up a new user by mobile OTP and returns their token. */
+/**
+ * A ready-to-use user: created straight in the database (as an approved account would be),
+ * then signed in with a mobile code. New accounts can no longer be made through the code itself.
+ */
 export async function signUp(app: INestApplication, name = 'Test User'): Promise<TestUser> {
   const phone = nextPhone();
+  await UserModel.create({ name, phone: `+91${phone}`, authProviders: ['phone'] });
   const sent = await api(app).post('/api/auth/otp/request').send({ phone }).expect(200);
-  const res = await api(app)
-    .post('/api/auth/otp/verify')
-    .send({ phone, otp: sent.body.data.devCode, name })
-    .expect(200);
+  const res = await api(app).post('/api/auth/otp/verify').send({ phone, otp: sent.body.data.devCode }).expect(200);
   return { token: res.body.data.token, userId: String(res.body.data.user._id), phone, name };
+}
+
+/** An email + password account written straight to the database. */
+export async function createEmailUser(
+  email: string,
+  password = 'Family2026',
+  extra: Record<string, any> = {},
+): Promise<string> {
+  const user = await UserModel.create({
+    name: 'Arjun',
+    email,
+    emailVerified: true,
+    passwordHash: await bcrypt.hash(password, 4),
+    authProviders: ['email'],
+    ...extra,
+  });
+  return String(user._id);
+}
+
+export interface TestAdmin {
+  token: string;
+  userId: string;
+  email: string;
+}
+
+let adminCounter = 0;
+
+/** An admin of the given role, signed in through the admin login. */
+export async function createAdmin(
+  app: INestApplication,
+  role: string = ADMIN_ROLE.SUPER_ADMIN,
+): Promise<TestAdmin> {
+  adminCounter += 1;
+  const email = `admin${adminCounter}.${Date.now()}@example.com`;
+  const userId = await createEmailUser(email, 'Admin2026', { userType: USER_TYPE.ADMIN, adminRole: role });
+  const res = await api(app).post('/api/admin/auth/login').send({ email, password: 'Admin2026' }).expect(200);
+  return { token: res.body.data.token, userId, email };
+}
+
+/** A sign-up request through the public endpoint; returns its id. */
+export async function requestAccess(
+  app: INestApplication,
+  overrides: Record<string, any> = {},
+): Promise<{ id: string; email: string; phone: string }> {
+  const email = overrides.email ?? `req.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.com`;
+  const phone = overrides.phone ?? nextPhone();
+  const res = await api(app)
+    .post('/api/auth/access-request')
+    .send({ name: 'Priya Patel', email, phone, ...overrides });
+  if (res.status !== 201) throw new Error(`requestAccess: ${res.status} ${JSON.stringify(res.body)}`);
+  return { id: String(res.body.data._id), email, phone };
+}
+
+/** Request login → approve → returns the temporary password and the new account's email. */
+export async function approvedUser(app: INestApplication, admin: TestAdmin) {
+  const req = await requestAccess(app);
+  const res = await api(app)
+    .post(`/api/admin/access-requests/${req.id}/approve`)
+    .set('Authorization', admin.token)
+    .expect(200);
+  return { ...req, tempPassword: res.body.data.tempPassword as string, userId: String(res.body.data.user._id) };
 }
 
 export async function createTree(app: INestApplication, user: TestUser, name = 'Sharma Parivar'): Promise<string> {

@@ -19,6 +19,12 @@ export const sendForbidden = (message: string) => {
   throw build(HttpStatus.FORBIDDEN, 'Forbidden', message);
 };
 
+/** 403 with its own error code, so apps can send the user to "choose your password". */
+export const PASSWORD_CHANGE_REQUIRED = 'Password Change Required';
+export const sendPasswordChangeRequired = (message: string) => {
+  throw build(HttpStatus.FORBIDDEN, PASSWORD_CHANGE_REQUIRED, message);
+};
+
 export const sendNotFound = (message: string) => {
   throw build(HttpStatus.NOT_FOUND, 'Not Found', message);
 };

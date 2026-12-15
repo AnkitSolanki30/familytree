@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 const pairs = [
   ["familytree-backend/.env.example", "familytree-backend/.env"],
   ["familytree-frontend/.env.example", "familytree-frontend/.env"],
+  ["familytree-admin/.env.example", "familytree-admin/.env"],
 ];
 
 for (const [example, target] of pairs) {

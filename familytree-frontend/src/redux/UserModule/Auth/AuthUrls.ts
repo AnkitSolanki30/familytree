@@ -1,7 +1,8 @@
 export const AuthUrls = {
   requestOtp: "/auth/otp/request",
   verifyOtp: "/auth/otp/verify",
-  register: "/auth/register",
+  accessRequest: "/auth/access-request",
+  changePassword: "/auth/change-password",
   verifyEmail: (token: string) => `/auth/verify-email?token=${encodeURIComponent(token)}`,
   resendVerification: "/auth/resend-verification",
   login: "/auth/login",

@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import AppLayout from "./base/Layout/AppLayout";
 import {
   APP,
+  CHANGE_PASSWORD,
   FORGOT_PASSWORD,
   HOME,
   LOGIN,
@@ -13,12 +14,13 @@ import {
   STATUS,
   VERIFY_EMAIL,
 } from "./constants/RouteUrls";
-import ForgotPassword from "./modules/auth/ForgotPassword";
-import Login from "./modules/auth/Login";
-import ResetPassword from "./modules/auth/ResetPassword";
-import Signup from "./modules/auth/Signup";
-import VerifyEmail from "./modules/auth/VerifyEmail";
-import { PublicOnly, RequireAuth } from "./modules/Routes/RouteGuards";
+import ChangePassword from "./modules/AuthModule/ChangePassword";
+import ForgotPassword from "./modules/AuthModule/ForgotPassword";
+import Login from "./modules/AuthModule/Login";
+import ResetPassword from "./modules/AuthModule/ResetPassword";
+import Signup from "./modules/AuthModule/Signup";
+import VerifyEmail from "./modules/AuthModule/VerifyEmail";
+import { PublicOnly, RequireAuth, RequirePasswordChange } from "./modules/Routes/RouteGuards";
 import { userRoutes } from "./modules/Routes/UserRoutes/UserRoutes";
 import SetupStatus from "./modules/UserModule/SetupStatus/SetupStatus";
 import { useAppDispatch } from "./redux/HooksRedux";
@@ -60,6 +62,7 @@ const AppRoutes = () => {
       <Route path={FORGOT_PASSWORD} element={<PublicOnly><ForgotPassword /></PublicOnly>} />
       <Route path={RESET_PASSWORD} element={<ResetPassword />} />
       <Route path={VERIFY_EMAIL} element={<VerifyEmail />} />
+      <Route path={CHANGE_PASSWORD} element={<RequirePasswordChange><ChangePassword /></RequirePasswordChange>} />
       <Route path={STATUS} element={<SetupStatus />} />
 
       <Route path={APP} element={<RequireAuth><AppLayout /></RequireAuth>}>

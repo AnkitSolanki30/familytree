@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newUserWithFamily, newUserWithTree, randomPhone, signInWithPhone, signOut } from "./helpers/auth";
+import { newUserWithFamily, newUserWithTree, signInAsNewUser, signOut } from "./helpers/auth";
 
 
 test.describe("Onboarding wizard", () => {
@@ -25,8 +25,7 @@ test.describe("Onboarding wizard", () => {
   });
 
   test("going Back to parents and editing updates them (no duplicate, no error)", async ({ page }) => {
-    const phone = randomPhone();
-    await signInWithPhone(page, phone, "Ankit Solanki");
+    await signInAsNewUser(page, "Ankit Solanki");
     await page.getByRole("button", { name: "Create my family tree" }).click();
     await page.getByRole("radio", { name: "Male", exact: true }).click();
     await page.getByRole("button", { name: "Next" }).click();
@@ -68,8 +67,7 @@ test.describe("Onboarding wizard", () => {
   });
 
   test("leaving at step 3 and coming back later resumes at step 3", async ({ page }) => {
-    const phone = randomPhone();
-    await signInWithPhone(page, phone, "Meera Iyer");
+    await signInAsNewUser(page, "Meera Iyer");
     await page.getByRole("button", { name: "Create my family tree" }).click();
     await page.getByRole("radio", { name: "Female", exact: true }).click();
     await page.getByRole("button", { name: "Next" }).click();

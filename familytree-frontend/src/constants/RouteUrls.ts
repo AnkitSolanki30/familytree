@@ -8,6 +8,7 @@ export const SIGNUP = "/auth/signup";
 export const FORGOT_PASSWORD = "/auth/forgot-password";
 export const RESET_PASSWORD = "/auth/reset-password";
 export const VERIFY_EMAIL = "/auth/verify-email";
+export const CHANGE_PASSWORD = "/auth/change-password";
 export const INVITE = "/invite/:token";
 
 // App (signed in)

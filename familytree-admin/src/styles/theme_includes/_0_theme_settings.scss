@@ -1,0 +1,31 @@
+// Design tokens (from the FamilyTree desktop design). Use these, never raw hex values in feature SCSS.
+$ft-green: #2f6b4f;
+$ft-green-dark: #1f4d38;
+$ft-green-light: #e3efe8;
+$ft-ground: #f4f5f2;
+$ft-surface: #ffffff;
+$ft-ink: #1c2420;
+$ft-ink-2: #3d4842;
+$ft-muted: #5a655f;
+$ft-line: #dde2de;
+$ft-line-strong: #cdd4cf;
+$ft-amber-bg: #fdf1e3;
+$ft-amber-ink: #8a4a05;
+$ft-red-ink: #8e2f10;
+$ft-red-bg: #fde8e4; // background for people whose name is not known
+$ft-red-line: #f2b8ad;
+$ft-blue-bg: #e1e8f2;
+$ft-blue-ink: #2a4670;
+$ft-radius: 8px;
+$ft-radius-lg: 14px;
+$ft-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+// Bootstrap overrides (must come before bootstrap import)
+$primary: $ft-green;
+$body-bg: $ft-ground;
+$body-color: $ft-ink;
+$font-family-sans-serif: $ft-font;
+$border-color: $ft-line;
+$border-radius: $ft-radius;
+$input-border-color: $ft-line-strong;
+$secondary: $ft-muted;

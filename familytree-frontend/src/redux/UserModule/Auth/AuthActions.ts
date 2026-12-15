@@ -2,7 +2,7 @@ import { Action } from "redux";
 import { ThunkDispatch } from "redux-thunk";
 import { instance } from "../../../utils/apiCalls";
 import { AuthUrls } from "./AuthUrls";
-import { ILogin, IRegister, IRequestOtp, IResetPassword, IVerifyOtp } from "./AuthInterface";
+import { IAccessRequest, IChangePassword, ILogin, IRequestOtp, IResetPassword, IVerifyOtp } from "./AuthInterface";
 
 type State = any;
 type Dispatch = ThunkDispatch<State, undefined, Action>;
@@ -25,9 +25,18 @@ export const verifyOtp = (body: IVerifyOtp) => async (_dispatch: Dispatch) => {
   }
 };
 
-export const registerUser = (body: IRegister) => async (_dispatch: Dispatch) => {
+export const requestAccess = (body: IAccessRequest) => async (_dispatch: Dispatch) => {
   try {
-    const response = await instance.post(AuthUrls.register, body);
+    const response = await instance.post(AuthUrls.accessRequest, body);
+    return response;
+  } catch (err) {
+    throw err;
+  }
+};
+
+export const changePassword = (body: IChangePassword) => async (_dispatch: Dispatch) => {
+  try {
+    const response = await instance.post(AuthUrls.changePassword, body);
     return response;
   } catch (err) {
     throw err;

@@ -1,4 +1,4 @@
-import { ACCESS_TOKEN, SELECTED_TREE } from "../constants/Strings";
+import { ACCESS_TOKEN, PASSWORD_CHANGE, SELECTED_TREE } from "../constants/Strings";
 import { clearAllCookies, getCookie, removeCookie, setCookie } from "./cookieUtils";
 
 const LOGOUT_EVENT = "ft_logout";
@@ -31,3 +31,13 @@ export const onSignedOutElsewhere = (handler: () => void) => {
 export const getSelectedTree = (): string => getCookie(SELECTED_TREE);
 export const setSelectedTree = (treeId: string) => setCookie(SELECTED_TREE, treeId, 365);
 export const clearSelectedTree = () => removeCookie(SELECTED_TREE);
+
+/**
+ * A user who signed in with a temporary password must choose their own before anything else.
+ * The flag also remembers "keep me signed in" for the new session after the change.
+ */
+export const markPasswordChangeRequired = (keepSignedIn: boolean) =>
+  setCookie(PASSWORD_CHANGE, keepSignedIn ? "keep" : "session", keepSignedIn ? 30 : undefined);
+export const isPasswordChangeRequired = (): boolean => !!getCookie(PASSWORD_CHANGE);
+export const passwordChangeKeepsSignedIn = (): boolean => getCookie(PASSWORD_CHANGE) !== "session";
+export const clearPasswordChangeRequired = () => removeCookie(PASSWORD_CHANGE);

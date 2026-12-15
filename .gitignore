@@ -6,6 +6,7 @@ coverage/
 .env.*
 !.env.example
 !familytree-frontend/.env.example
+!familytree-admin/.env.example
 playwright-report/
 test-results/
 *.log

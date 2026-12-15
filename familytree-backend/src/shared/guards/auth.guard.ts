@@ -1,19 +1,25 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import config from '../../config/config';
 import UserModel, { USER_STATUS } from '../../modules/user/model/user.model';
 import messages from '../utils/messages';
-import { sendForbidden, sendUnauthorized } from '../utils/response';
+import { sendForbidden, sendPasswordChangeRequired, sendUnauthorized } from '../utils/response';
+import { ALLOW_DURING_PASSWORD_CHANGE } from './passwordChange.decorator';
 
 /**
  * Verifies the JWT sent as the raw "Authorization" header (no "Bearer" needed) or the
  * "Authorization" cookie, loads the user and puts on req.headers:
  *   user_id, user_details
  * Rejects blocked/deleted users and tokens issued before the last password change.
+ * A user who must replace a temporary password can only reach routes marked @AllowDuringPasswordChange().
  */
 @Injectable()
 export class UserAuthGuard implements CanActivate {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
@@ -31,6 +37,13 @@ export class UserAuthGuard implements CanActivate {
     if (user.status === USER_STATUS.BLOCKED) sendForbidden(messages.common.account_blocked);
     if (user.passwordChangedAt && payload.iat * 1000 < new Date(user.passwordChangedAt).getTime() - 1000) {
       sendUnauthorized(messages.common.session_expired);
+    }
+    if (user.mustChangePassword) {
+      const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_DURING_PASSWORD_CHANGE, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!allowed) sendPasswordChangeRequired(messages.auth.password_change_required);
     }
     req.headers.user_id = String(user._id);
     req.headers.user_details = user;

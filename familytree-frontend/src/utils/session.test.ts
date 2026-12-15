@@ -1,4 +1,15 @@
-import { clearSession, getSelectedTree, isSignedIn, onSignedOutElsewhere, saveSession, setSelectedTree } from "./session";
+import {
+  clearPasswordChangeRequired,
+  clearSession,
+  getSelectedTree,
+  isPasswordChangeRequired,
+  isSignedIn,
+  markPasswordChangeRequired,
+  onSignedOutElsewhere,
+  passwordChangeKeepsSignedIn,
+  saveSession,
+  setSelectedTree,
+} from "./session";
 
 describe("session", () => {
   afterEach(() => clearSession());
@@ -23,5 +34,19 @@ describe("session", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: "other", newValue: "1" }));
     expect(handler).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it("remembers that a temporary password must be changed, and the keep-signed-in choice", () => {
+    expect(isPasswordChangeRequired()).toBe(false);
+    markPasswordChangeRequired(false);
+    expect(isPasswordChangeRequired()).toBe(true);
+    expect(passwordChangeKeepsSignedIn()).toBe(false);
+    markPasswordChangeRequired(true);
+    expect(passwordChangeKeepsSignedIn()).toBe(true);
+    clearPasswordChangeRequired();
+    expect(isPasswordChangeRequired()).toBe(false);
+    markPasswordChangeRequired(true);
+    clearSession();
+    expect(isPasswordChangeRequired()).toBe(false);
   });
 });

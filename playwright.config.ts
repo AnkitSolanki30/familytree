@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end browser tests. Starts the API (against a separate e2e database) and the web app.
+ * End-to-end browser tests. Starts the API (against a separate e2e database), the web app and the admin console.
  * Local MongoDB must be running. Override with E2E_MONGO_URL.
  * First time on a machine: npx playwright install chromium
  */
@@ -40,12 +40,21 @@ export default defineConfig({
         EXPOSE_DEV_CODES: "true",
         EMAIL_PROVIDER: "console",
         SMS_PROVIDER: "console",
-        CORS_ORIGINS: "http://localhost:5175",
+        CORS_ORIGINS: "http://localhost:5175,http://localhost:5176",
+        // The super admin the tests use to approve access requests (also created in global-setup.ts).
+        SUPER_ADMIN_EMAIL: "e2e.admin@example.com",
+        SUPER_ADMIN_PASSWORD: "E2eAdmin2026",
       },
     },
     {
       command: "npm --prefix familytree-frontend run dev",
       url: "http://localhost:5175",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: "npm --prefix familytree-admin run dev",
+      url: "http://localhost:5176",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

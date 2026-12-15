@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Put, Request, UseGuards } from '@nestjs/common';
 import { UserAuthGuard } from '../../shared/guards/auth.guard';
-import { DeleteMeDto, OnboardingDto, UpdateMeDto } from './dto/authDto';
+import { AllowDuringPasswordChange } from '../../shared/guards/passwordChange.decorator';
+import { DeleteMeDto, OnboardingDto, UpdateMeDto } from './dto/userDto';
 import { UserService } from './user.service';
 
 @UseGuards(UserAuthGuard)
@@ -10,7 +11,8 @@ export class UserController {
 
   //desc My profile and the trees I belong to
   //route GET /users/me
-  //access Private
+  //access Private (also while a temporary password must be changed)
+  @AllowDuringPasswordChange()
   @Get('me')
   getMe(@Request() req) {
     return this.userService.getMe(req.headers.user_id);

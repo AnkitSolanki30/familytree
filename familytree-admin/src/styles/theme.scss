@@ -1,0 +1,26 @@
+@import "./theme_includes/0_theme_settings";
+@import "bootstrap/scss/bootstrap";
+
+// Copied look from familytree-frontend (same colours, font and focus ring).
+body {
+  font-family: $ft-font;
+  -webkit-font-smoothing: antialiased;
+  color: $ft-ink;
+}
+
+.text-muted {
+  color: $ft-muted !important;
+}
+
+:focus-visible {
+  outline: 2px solid $ft-green;
+  outline-offset: 2px;
+}
+
+.notice_box {
+  background: $ft-green-light;
+  color: $ft-green-dark;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 14px;
+}

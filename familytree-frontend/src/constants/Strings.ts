@@ -6,4 +6,6 @@ export const google_client_id: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ||
 
 export const ACCESS_TOKEN = "ACCESS_TOKEN";
 export const SELECTED_TREE = "SELECTED_TREE";
+/** Set after signing in with a temporary password: "keep" or "session" (the keep-me-signed-in choice). */
+export const PASSWORD_CHANGE = "PASSWORD_CHANGE";
 export const SOMETHING_WENT_WRONG = "Something went wrong. Please try again.";

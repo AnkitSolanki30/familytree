@@ -1,0 +1,71 @@
+@import "../../styles/theme_includes/0_theme_settings";
+
+#admin_layout {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  background: $ft-ground;
+
+  .admin_nav {
+    flex: 1 1 220px;
+    max-width: 260px;
+    background: $ft-green-dark;
+    color: #fff;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      padding: 0 8px 20px;
+      img {
+        filter: brightness(0) invert(1);
+      }
+    }
+    .nav_link {
+      color: #d5e6dc;
+      text-decoration: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      &.active {
+        background: $ft-green;
+        color: #fff;
+        font-weight: 600;
+      }
+    }
+    .nav_footer {
+      margin-top: auto;
+      padding: 16px 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 13px;
+      color: #d5e6dc;
+      .btn-link {
+        color: #fff;
+      }
+    }
+  }
+
+  .admin_main {
+    flex: 999 1 560px;
+    min-width: 0;
+    padding: 32px 40px;
+  }
+
+  @media (max-width: 700px) {
+    .admin_nav {
+      max-width: none;
+    }
+    .admin_main {
+      padding: 24px 16px;
+    }
+  }
+}
