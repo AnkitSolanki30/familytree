@@ -113,7 +113,10 @@ const OnboardingWizard = () => {
   const [step, setStep] = useState(startStep);
   const [isSaving, setIsSaving] = useState(false);
   const [showError, setShowError] = useState(false);
-  const [isLoadingStep, setIsLoadingStep] = useState(false);
+  // Steps 1–3 load what is already saved before their fields show (see the effect below).
+  const [isLoadingStep, setIsLoadingStep] = useState(
+    startStep >= 1 && startStep <= 3,
+  );
 
   const nameParts = String(user?.name || "")
     .trim()
@@ -139,7 +142,11 @@ const OnboardingWizard = () => {
   const [preview, setPreview] = useState<TreeViewData | null>(null);
 
   useEffect(() => {
-    if (tree && step === 0) setStep(Math.max(user?.onboarding?.step || 1, 1));
+    if (tree && step === 0) {
+      const next = Math.min(Math.max(user?.onboarding?.step || 1, 1), 4);
+      setIsLoadingStep(next <= 3);
+      setStep(next);
+    }
   }, [tree, step, user?.onboarding?.step]);
 
   /**
@@ -148,7 +155,11 @@ const OnboardingWizard = () => {
    */
   useEffect(() => {
     const myId = tree?.myPerson;
-    if (!myId || step < 1 || step > 3) return;
+    if (step < 1 || step > 3) return;
+    if (!myId) {
+      setIsLoadingStep(false);
+      return;
+    }
     let cancelled = false;
     const details = async (id: string) => {
       const r: any = await dispatch(getPerson(id));
@@ -253,14 +264,21 @@ const OnboardingWizard = () => {
     run();
   }, [step, dispatch]);
 
+  /**
+   * Saves the progress first, then opens the step, so leaving right after a step opens still
+   * resumes there. The new step's fields stay hidden until its saved answers have loaded, so
+   * nothing typed is overwritten by a late load.
+   */
   const goTo = async (next: number) => {
     setShowError(false);
-    setStep(next);
     try {
       await dispatch(saveOnboarding({ step: next }));
     } catch (error) {
+      // Still move on: the answers themselves are saved; only the resume point may be behind.
       console.error("catch error", error);
     }
+    setIsLoadingStep(next >= 1 && next <= 3);
+    setStep(next);
   };
 
   const finish = async () => {
@@ -612,50 +630,55 @@ const OnboardingWizard = () => {
             onSubmit={saveMe}
             className="d-flex flex-column gap-3"
           >
-            <div className="row g-3">
-              <div className="col-sm-6">
-                <StandardInput
-                  label="First name"
-                  name="me_first"
-                  value={firstName}
-                  onChange={setFirstName}
-                  showError={showError}
-                  validations={PersonValidations.firstName}
-                  autoFocus
-                />
+            <ConditionalRender condition={isLoadingStep}>
+              <CustomLoader label="Loading…" />
+            </ConditionalRender>
+            <ConditionalRender condition={!isLoadingStep}>
+              <div className="row g-3">
+                <div className="col-sm-6">
+                  <StandardInput
+                    label="First name"
+                    name="me_first"
+                    value={firstName}
+                    onChange={setFirstName}
+                    showError={showError}
+                    validations={PersonValidations.firstName}
+                    autoFocus
+                  />
+                </div>
+                <div className="col-sm-6">
+                  <StandardInput
+                    label="Last name"
+                    name="me_last"
+                    value={lastName}
+                    onChange={setLastName}
+                    showError={showError}
+                    validations={PersonValidations.lastName}
+                  />
+                </div>
               </div>
-              <div className="col-sm-6">
-                <StandardInput
-                  label="Last name"
-                  name="me_last"
-                  value={lastName}
-                  onChange={setLastName}
-                  showError={showError}
-                  validations={PersonValidations.lastName}
-                />
-              </div>
-            </div>
-            <StandardRadioChips
-              label="Gender"
-              name="me_gender"
-              value={gender}
-              options={GENDER_OPTIONS}
-              onChange={setGender}
-              error={showError && !gender ? "Choose a gender" : ""}
-            />
-            <StandardDateInput
-              label="Birth date (optional)"
-              name="me_birth"
-              value={birthDate}
-              onChange={setBirthDate}
-              error={showError ? birthError : ""}
-            />
-            <StandardInput
-              label="Birth place (optional)"
-              name="me_birth_place"
-              value={birthPlace}
-              onChange={setBirthPlace}
-            />
+              <StandardRadioChips
+                label="Gender"
+                name="me_gender"
+                value={gender}
+                options={GENDER_OPTIONS}
+                onChange={setGender}
+                error={showError && !gender ? "Choose a gender" : ""}
+              />
+              <StandardDateInput
+                label="Birth date (optional)"
+                name="me_birth"
+                value={birthDate}
+                onChange={setBirthDate}
+                error={showError ? birthError : ""}
+              />
+              <StandardInput
+                label="Birth place (optional)"
+                name="me_birth_place"
+                value={birthPlace}
+                onChange={setBirthPlace}
+              />
+            </ConditionalRender>
             {Actions({ back: false })}
           </Form>
         </div>

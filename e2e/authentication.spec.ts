@@ -78,6 +78,8 @@ test.describe("Authentication", () => {
 
     // 1. Ask for a new password on the family site
     await page.getByRole("link", { name: "Forgot password?" }).click();
+    // Wait for the new page: the sign-in page has an "Email" field too
+    await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
     await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Ask for a new password" }).click();
     await expect(page.getByRole("status")).toContainText("our admin will set a temporary password");

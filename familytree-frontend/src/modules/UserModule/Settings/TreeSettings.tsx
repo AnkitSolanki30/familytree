@@ -59,8 +59,10 @@ const TreeSettings = () => {
         successNotification(response?.data?.msg);
         clearSelectedTree();
         setConfirm("");
-        navigate(APP, { replace: true });
+        // Refresh the session first, so the next screen opens once, already up to date
+        // (opening it first and refreshing after reset anything typed there meanwhile).
         await dispatch(loadSession());
+        navigate(APP, { replace: true });
       }
     } catch (error) {
       console.error("catch error", error);

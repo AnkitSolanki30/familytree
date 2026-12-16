@@ -46,7 +46,10 @@ test.describe("Trees and settings", () => {
     await expect(page).toHaveURL(/\/app\/onboarding$/);
 
     await page.getByLabel("Family tree name").fill("Temporary Tree");
+    await expect(page.getByLabel("Family tree name")).toHaveValue("Temporary Tree");
     await page.getByRole("button", { name: "Create my family tree" }).click();
+    // Wait until it is created (onboarding is already done, so it opens Home) before leaving the page
+    await expect(page).toHaveURL(/\/app\/home$/);
     await page.goto("/app/settings?tab=deleted");
     await expect(page.getByRole("cell", { name: "Sharma Parivar" })).toBeVisible();
     await page.getByRole("button", { name: "Restore" }).click();
