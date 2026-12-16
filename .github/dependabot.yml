@@ -1,31 +1,27 @@
-# Weekly pull requests for package updates. CI runs on each one, so only passing updates get merged.
+# Automatic update pull requests are OFF: nothing reaches GitHub unless you push it yourself.
+# open-pull-requests-limit: 0 stops Dependabot opening branches and pull requests. Security alerts
+# still show under the repository's Security tab (they add nothing to the code).
+# To check for updates, ask for it, or run `npm outdated` in a folder.
+# To switch automatic updates back on later, raise the limits again (for example 5).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /familytree-backend
-    schedule: { interval: weekly, day: monday }
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /familytree-frontend
-    schedule: { interval: weekly, day: monday }
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /familytree-admin
-    schedule: { interval: weekly, day: monday }
-    open-pull-requests-limit: 5
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    open-pull-requests-limit: 0

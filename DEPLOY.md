@@ -18,7 +18,7 @@ Database: MongoDB Atlas
 | --- | --- |
 | `.github/workflows/ci.yml` | The tests GitHub runs on every pull request and push to `main` |
 | `render.yaml` | The three Render services: build/start commands, folders, settings, "deploy after tests pass" |
-| `.github/dependabot.yml` | Weekly pull requests for package updates (tested by CI before you merge) |
+| `.github/dependabot.yml` | Automatic update pull requests switched off (limit 0): only your own pushes reach GitHub. Security alerts still show on GitHub |
 | `.github/pull_request_template.md` | Checklist shown on every pull request |
 | `.gitattributes` | Same line endings on every computer |
 
