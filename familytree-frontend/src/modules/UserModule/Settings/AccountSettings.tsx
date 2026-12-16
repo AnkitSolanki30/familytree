@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { Form } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import ChangePasswordForm from "../../../base/ChangePasswordForm/ChangePasswordForm";
 import DeleteModel from "../../../base/Models/DeleteModel/DeleteModel";
 import StandardButton from "../../../base/StandardButton/StandardButton";
 import StandardInput from "../../../base/StandardInput/StandardInput";
@@ -12,7 +13,7 @@ import { useAppDispatch } from "../../../redux/HooksRedux";
 import { resetCommon } from "../../../redux/CommonAPI/commonSlice";
 import { deleteMyAccount, updateMe } from "../../../redux/UserModule/User/UserActions";
 import { ConditionalRender, timeZones } from "../../../utils/helpers";
-import { clearSession } from "../../../utils/session";
+import { clearSession, sessionKeepsSignedIn } from "../../../utils/session";
 import { validationFunctions } from "../../../utils/validationsUtils";
 import { AccountValidations } from "../../../utils/validations/AccountValidations";
 
@@ -106,6 +107,27 @@ const AccountSettings = () => {
             <StandardButton type="submit" label="Save changes" isLoading={isLoading} />
           </div>
         </Form>
+      </section>
+
+      <section className="ft_box" aria-labelledby="change_password_heading">
+        <h2 id="change_password_heading" className="ft_label mb-3">
+          Change password
+        </h2>
+        <ConditionalRender condition={(user.authProviders ?? []).includes("email")}>
+          <div className="change_password_form">
+            <ChangePasswordForm
+              submitLabel="Change password"
+              keepSignedIn={sessionKeepsSignedIn()}
+              onChanged={(message) => successNotification(`${message} You have been signed out on your other devices.`)}
+            />
+          </div>
+        </ConditionalRender>
+        <ConditionalRender condition={!(user.authProviders ?? []).includes("email")}>
+          <p className="small m-0">
+            Your account has no password yet: you sign in with Google or a mobile code. To add one, sign out and use{" "}
+            <strong>Forgot password?</strong> on the sign-in page with your email.
+          </p>
+        </ConditionalRender>
       </section>
 
       <section className="ft_box danger_box">

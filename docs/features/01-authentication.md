@@ -29,6 +29,7 @@ straight into a tree (invite acceptance itself ships with Members & invites in P
 | AUTH-12 | Request login: name, email, mobile → pending request; one open request per email/mobile | MVP | 1 |
 | AUTH-13 | Temporary password (7 days) from the admin; first sign-in must change it (current, new, confirm) | MVP | 1 |
 | AUTH-14 | Mobile-code sign-in only for existing accounts (no new accounts through it) | MVP | 1 |
+| AUTH-16 | Change password any time with the current one: website Settings → My account → Change password, and the admin console's menu → Change password. Other devices are signed out; this one keeps a new session with the same "keep me signed in" choice. Accounts without a password (Google or mobile code only) see how to add one via Forgot password | MVP | 1 |
 | AUTH-15 | 5 attempts per device in 10 minutes (sign-in, admin sign-in, Google, request login, forgot password; right or wrong), then that device waits 10 minutes for all of them | MVP | 1 |
 
 ## API (all under `/api`)
@@ -75,7 +76,7 @@ device stays blocked on all these routes for 10 minutes; trying again does not e
 
 ## Frontend
 - `modules/AuthModule/Login.tsx` (email + password, Google button, "Request login" link), `Signup.tsx` (request
-  login → "Request sent"), `ChangePassword.tsx` (first sign-in), `ForgotPassword.tsx` ("Ask for a new password"),
+  login → "Request sent"), `ChangePassword.tsx` (first sign-in, using the shared `base/ChangePasswordForm`, also used in Settings → My account), `ForgotPassword.tsx` ("Ask for a new password"),
   `ResetPassword.tsx` and `VerifyEmail.tsx` (older email links); `redux/UserModule/Auth/*`; `utils/validations/AuthValidations.ts`.
 - Backend: `modules/auth` (controller, service, Google verifier, OTP/token/access-request/password-reset models);
   accounts stay in `modules/user`; the attempt limit is `shared/attemptLimit` (guard, model, `clientIp`).
@@ -122,9 +123,9 @@ parallel asks); attempt limit (5 then 429 on every counted route, other devices 
 window, parallel tries, other routes free, 0 = off, address rules); forgot/reset happy path; reused/expired reset token → 400; old JWT
 rejected after reset; Google with mocked verifier; `/users/me` without token → 401; invalid token → 401;
 validation 400s for each field.
-**Component:** Login shows only email + password; field errors; temporary password → change-password page;
+**Component:** Settings change password (field checks, mismatch, new session saved with the same 30-day/1-day choice, wrong current password keeps the fields, no-password note); Login shows only email + password; field errors; temporary password → change-password page;
 Request login validation and "Request sent"; Forgot password asks the admin and shows the neutral answer; Choose password rules, new session, sign out; route guards.
-**Browser:** request login on the website → approve in the admin console → first sign-in → choose password →
+**Browser:** change password in Settings (wrong current refused, still signed in, old password refused, new one works); request login on the website → approve in the admin console → first sign-in → choose password →
 onboarding → temporary password no longer works; family member refused by the admin console; forgot password →
 super admin sets a temporary password under Password resets → old password refused → choose password → home;
 cross-tab sign out.

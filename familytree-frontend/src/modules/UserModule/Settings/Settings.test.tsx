@@ -2,7 +2,23 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SettingsBoard from "./SettingsBoard";
 import { instance } from "../../../utils/apiCalls";
-import { ownerTree, renderWithProviders, signedInState, viewerTree } from "../../../../test/renderWithProviders";
+import { ownerTree, renderWithProviders, signedInState, testUser, viewerTree } from "../../../../test/renderWithProviders";
+import { getCookie, setCookie } from "../../../utils/cookieUtils";
+import { ACCESS_TOKEN } from "../../../constants/Strings";
+
+/** A fake token whose lifetime says whether "keep me signed in" was ticked. */
+const fakeToken = (days: number) => {
+  const iat = Math.floor(Date.now() / 1000);
+  const body = btoa(JSON.stringify({ sub: "u", iat, exp: iat + days * 86400 })).replace(/=+$/, "");
+  return `x.${body}.y`;
+};
+
+const renderAccount = (authProviders: string[]) =>
+  renderWithProviders(<SettingsBoard />, {
+    route: "/app/settings?tab=account",
+    path: "/app/settings",
+    state: { common: { ...signedInState(ownerTree).common, userProfile: { ...testUser, authProviders } } },
+  });
 
 const renderSettings = (tab: string, tree = ownerTree) =>
   renderWithProviders(<SettingsBoard />, {
@@ -26,6 +42,64 @@ describe("Settings", () => {
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith("/users/me", { name: "Arjun S", timeZone: "Europe/London", language: "en", dateFormat: "DD MMM YYYY" }),
     );
+  });
+
+  describe("change password", () => {
+    it("checks the fields, then changes it and keeps this device signed in with the new session", async () => {
+      setCookie(ACCESS_TOKEN, fakeToken(30));
+      const post = vi.spyOn(instance, "post").mockResolvedValue({
+        status: 200,
+        data: { msg: "Your password has been changed.", data: { token: "new-token", user: {} } },
+      });
+      renderAccount(["email"]);
+      const button = screen.getByRole("button", { name: "Change password" });
+      await userEvent.click(button);
+      expect(screen.getByText("Current password is required")).toBeInTheDocument();
+      expect(post).not.toHaveBeenCalled();
+
+      await userEvent.type(screen.getByLabelText("Current password"), "Family2026");
+      await userEvent.type(screen.getByLabelText("New password"), "NewFamily2027");
+      await userEvent.type(screen.getByLabelText("Confirm new password"), "NewFamily2028");
+      await userEvent.click(button);
+      expect(screen.getByText("The new passwords do not match")).toBeInTheDocument();
+      expect(post).not.toHaveBeenCalled();
+
+      await userEvent.clear(screen.getByLabelText("Confirm new password"));
+      await userEvent.type(screen.getByLabelText("Confirm new password"), "NewFamily2027");
+      await userEvent.click(button);
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith("/auth/change-password", {
+          currentPassword: "Family2026",
+          newPassword: "NewFamily2027",
+          confirmPassword: "NewFamily2027",
+          keepSignedIn: true,
+        }),
+      );
+      await waitFor(() => expect(getCookie(ACCESS_TOKEN)).toBe("new-token"));
+      expect(screen.getByLabelText("Current password")).toHaveValue("");
+    });
+
+    it("a 1-day session stays a 1-day session; a wrong current password keeps the fields", async () => {
+      setCookie(ACCESS_TOKEN, fakeToken(1));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const post = vi
+        .spyOn(instance, "post")
+        .mockRejectedValue({ response: { status: 400, data: { message: "Your current password is not right." } } });
+      renderAccount(["email", "google"]);
+      await userEvent.type(screen.getByLabelText("Current password"), "Wrong2026");
+      await userEvent.type(screen.getByLabelText("New password"), "NewFamily2027");
+      await userEvent.type(screen.getByLabelText("Confirm new password"), "NewFamily2027");
+      await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+      await waitFor(() => expect(post).toHaveBeenCalledWith("/auth/change-password", expect.objectContaining({ keepSignedIn: false })));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Change password" })).toBeEnabled());
+      expect(screen.getByLabelText("Current password")).toHaveValue("Wrong2026");
+    });
+
+    it("an account without a password sees how to add one instead of the form", () => {
+      renderAccount(["google"]);
+      expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
+      expect(screen.getByText(/Your account has no password yet/)).toBeInTheDocument();
+    });
   });
 
   it("deleting my account needs DELETE typed, then signs out", async () => {

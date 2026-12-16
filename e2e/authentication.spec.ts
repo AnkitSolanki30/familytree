@@ -110,6 +110,32 @@ test.describe("Authentication", () => {
     await expect(page).toHaveURL(/\/app\/home$/);
   });
 
+  test("change password in Settings with the current one: old password refused, new one works", async ({ page }) => {
+    const email = await newUserWithTree(page, "Meera Joshi");
+    await page.goto("/app/settings?tab=account");
+    const section = page.getByRole("region", { name: "Change password" });
+    await section.getByLabel("Current password", { exact: true }).fill("Wrong2026");
+    await section.getByLabel("New password", { exact: true }).fill("NewFamily2027");
+    await section.getByLabel("Confirm new password").fill("NewFamily2027");
+    await section.getByRole("button", { name: "Change password" }).click();
+    await expect(page.getByText("Your current password is not right.")).toBeVisible();
+
+    await section.getByLabel("Current password", { exact: true }).fill("Family2026");
+    await section.getByRole("button", { name: "Change password" }).click();
+    await expect(page.getByText(/signed out on your other devices/)).toBeVisible();
+    await expect(section.getByLabel("Current password", { exact: true })).toHaveValue("");
+
+    // Still signed in here with the new session
+    await page.reload();
+    await expect(page).toHaveURL(/\/app\/settings/);
+
+    await signOut(page);
+    await signInWithPassword(page, email, "Family2026");
+    await expect(page).toHaveURL(/\/auth\/login$/);
+    await signInWithPassword(page, email, "NewFamily2027");
+    await expect(page).toHaveURL(/\/app\/home$/);
+  });
+
   test("signing out in one tab signs out the other tabs", async ({ context }) => {
     const first = await context.newPage();
     await newUserWithTree(first, "Rohan Verma", "Verma Family");

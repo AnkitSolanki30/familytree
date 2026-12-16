@@ -37,6 +37,10 @@
     padding: 20px;
   }
 
+  .narrow_card {
+    max-width: 460px;
+  }
+
   .admin_table {
     background: $ft-surface;
     border: 1px solid $ft-line;

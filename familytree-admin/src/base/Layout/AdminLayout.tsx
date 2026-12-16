@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ACCESS_REQUESTS, ADMINS, AUDIT_LOG, DASHBOARD, LOGIN, TREES, USERS } from "../../constants/RouteUrls";
+import { ACCESS_REQUESTS, ADMINS, AUDIT_LOG, DASHBOARD, LOGIN, MY_PASSWORD, TREES, USERS } from "../../constants/RouteUrls";
 import { ROLE_LABELS } from "../../constants/Labels";
 import { useAppDispatch } from "../../redux/HooksRedux";
 import { RootState } from "../../redux/rootReducer";
@@ -88,9 +88,14 @@ const AdminLayout = () => {
         <div className="nav_footer">
           <div className="fw-semibold text-white text-truncate">{admin?.name}</div>
           <div className="text-truncate">{admin ? ROLE_LABELS[admin.adminRole] : ""}</div>
-          <button type="button" className="btn btn-link p-0 mt-2" onClick={signOut}>
-            Sign out
-          </button>
+          <div className="d-flex flex-column align-items-start gap-1 mt-2">
+            <NavLink to={MY_PASSWORD} className="btn btn-link p-0">
+              Change password
+            </NavLink>
+            <button type="button" className="btn btn-link p-0" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
         </div>
       </nav>
       <main className="admin_main">

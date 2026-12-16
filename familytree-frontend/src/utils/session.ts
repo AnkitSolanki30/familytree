@@ -10,6 +10,19 @@ export const saveSession = (token: string, keepSignedIn: boolean) => {
 
 export const isSignedIn = (): boolean => !!getCookie(ACCESS_TOKEN);
 
+/**
+ * Whether the current session was started with "keep me signed in": those tokens last 30 days,
+ * the others 1 day. Read from the token itself, so a new session can keep the same choice.
+ */
+export const sessionKeepsSignedIn = (): boolean => {
+  try {
+    const payload = JSON.parse(atob(getCookie(ACCESS_TOKEN).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.exp - payload.iat > 2 * 24 * 60 * 60;
+  } catch {
+    return false;
+  }
+};
+
 /** Ends the session in this tab and tells other open tabs to sign out too. */
 export const clearSession = () => {
   clearAllCookies();

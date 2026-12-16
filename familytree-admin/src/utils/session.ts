@@ -12,6 +12,19 @@ export const getToken = (): string => getCookie(ADMIN_ACCESS_TOKEN);
 export const isSignedIn = (): boolean => !!getToken();
 
 /**
+ * Whether the current session was started with "keep me signed in": those tokens last 30 days,
+ * the others 1 day. Read from the token itself, so a new session can keep the same choice.
+ */
+export const sessionKeepsSignedIn = (): boolean => {
+  try {
+    const payload = JSON.parse(atob(getToken().split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.exp - payload.iat > 2 * 24 * 60 * 60;
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Ends the admin session in this tab and tells other admin tabs. Only the admin cookie is
  * removed, so a family-site session in the same browser is left alone.
  */

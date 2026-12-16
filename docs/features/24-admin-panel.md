@@ -101,5 +101,6 @@ signed out and refused → unblock → signs in, both in the audit log; temporar
 - Part B: dashboard (ADM-01, no revenue/storage yet), users (ADM-02), trees (ADM-03, no plan or ownership
   transfer yet), admins page (ADM-08), audit log page. New admins choose their password in the admin app.
 - Password resets queue (forgot password through a super admin); temporary passwords are super-admin only.
+- Change password page for admins (menu → Change password, `/account/password`), sharing the first-sign-in form.
 - Later: support access (ADM-05), removal queue (ADM-04), reference lists (ADM-06), plans (ADM-07), two-step
   verification for admins.

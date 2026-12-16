@@ -8,3 +8,4 @@ export const USERS = "/users";
 export const TREES = "/trees";
 export const ADMINS = "/admins";
 export const AUDIT_LOG = "/audit-log";
+export const MY_PASSWORD = "/account/password";

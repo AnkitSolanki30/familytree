@@ -18,6 +18,7 @@ describe("AdminLayout", () => {
     }
     expect(await screen.findByLabelText("5 waiting")).toBeInTheDocument();
     expect(screen.getByText("Super admin")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change password" })).toHaveAttribute("href", "/account/password");
   });
 
   it("hides the Admins page from support admins", () => {
@@ -25,5 +26,6 @@ describe("AdminLayout", () => {
     renderWithProviders(<AdminLayout />, { preloadedState: { auth: { admin: supportAdmin } } });
     expect(screen.queryByRole("link", { name: "Admins" })).not.toBeInTheDocument();
     expect(screen.getByText("Support")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Change password" })).toBeInTheDocument();
   });
 });
